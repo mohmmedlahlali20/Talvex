@@ -3,124 +3,141 @@ package acquisition
 import (
 	"errors"
 	"fmt"
-	"net/url"
-	"regexp"
 	"strings"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/domain"
 )
 
-// SourceAdapter extracts only analytical attributes from an authorized source response.
-// The adapter never returns employer, contact, description, or original URL fields.
 type SourceAdapter interface {
 	Source() string
 	Discover(body []byte, page int) ([]string, error)
 	Parse(body []byte) ([]domain.RawJobPosting, error)
 }
 
-type sourceAdapter struct {
-	code string
-	mode string
-	item *regexp.Regexp
+type htmlAdapter struct {
+	code, card, id, title, city, region, sector, contract, workMode, experience, education, skills, languages, salary, published string
 }
 
-var adapterItem = regexp.MustCompile(`(?is)<article\b[^>]*data-id=["']([^"']+)["'][^>]*>(.*?)</article>`)
-var fieldPattern = regexp.MustCompile(`(?is)<(?:h1|h2|h3|span|time|div|p)\b[^>]*(?:data-field|class)=["']([^"']+)["'][^>]*>(.*?)</(?:h1|h2|h3|span|time|div|p)>`)
-
-var sourceAdapters = map[string]sourceAdapter{
-	"SRC-08": {code: "SRC-08", mode: "rss"},  // Dreamjob
-	"SRC-09": {code: "SRC-09", mode: "html"}, // Tectra
-	"SRC-10": {code: "SRC-10", mode: "html"}, // Manpower Maroc
-	"SRC-11": {code: "SRC-11", mode: "html"}, // Stagiaires.ma
-	"SRC-02": {code: "SRC-02", mode: "html"}, // ReKrute
+var sourceAdapters = map[string]htmlAdapter{
+	"SRC-02": {code: "SRC-02", card: "article[data-job-id], article[data-id]", id: "data-job-id", title: "h2, h3", city: "[data-location], .location", sector: "[data-sector], .sector", contract: "[data-contract], .contract", skills: "[data-skills], .skills", published: "time[datetime], time"},
+	"SRC-09": {code: "SRC-09", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-city], .city", sector: "[data-sector], .sector", contract: "[data-contract], .contract", workMode: "[data-work-mode], .work-mode", published: "time[datetime], time"},
+	"SRC-10": {code: "SRC-10", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-location], .location", region: "[data-region], .region", contract: "[data-contract], .contract", experience: "[data-experience], .experience", education: "[data-education], .education", published: "time[datetime], time"},
+	"SRC-11": {code: "SRC-11", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h2, h3", city: "[data-city], .city", sector: "[data-sector], .sector", contract: "[data-contract], .contract", workMode: "[data-work-mode], .work-mode", languages: "[data-languages], .languages", published: "time[datetime], time"},
 }
 
-func AdapterFor(source string) (SourceAdapter, bool) { a, ok := sourceAdapters[source]; return a, ok }
-func (a sourceAdapter) Source() string               { return a.code }
-
-func (a sourceAdapter) Discover(body []byte, page int) ([]string, error) {
+func AdapterFor(source string) (SourceAdapter, bool) {
+	if source == "SRC-08" {
+		return dreamjobAdapter{}, true
+	}
+	a, ok := sourceAdapters[source]
+	return a, ok
+}
+func (a htmlAdapter) Source() string { return a.code }
+func (a htmlAdapter) Discover(body []byte, page int) ([]string, error) {
 	if page < 1 {
 		return nil, errors.New("invalid_page")
 	}
-	if a.mode == "rss" {
-		rows, err := ParseRSSFeed(a.code, body)
-		if err != nil {
-			return nil, err
-		}
-		ids := make([]string, 0, len(rows))
-		for _, row := range rows {
-			ids = append(ids, row.ID)
-		}
-		return ids, nil
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(string(body)))
+	if err != nil {
+		return nil, errors.New("invalid_html")
 	}
-	matches := adapterItem.FindAllSubmatch(body, -1)
-	ids := make([]string, 0, len(matches))
-	for _, match := range matches {
-		id := strings.TrimSpace(string(match[1]))
-		if id != "" {
-			ids = append(ids, stableID(a.code, id))
+	ids := []string{}
+	doc.Find(a.card).Each(func(_ int, s *goquery.Selection) {
+		if id := stableSourceID(a.code, attrAny(s, a.id, "data-id")); id != "" {
+			ids = append(ids, id)
 		}
+	})
+	if len(ids) == 0 {
+		return nil, errors.New("no_source_postings")
 	}
 	return ids, nil
 }
-
-func (a sourceAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
-	if a.mode == "rss" {
-		return ParseRSSFeed(a.code, body)
+func (a htmlAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(string(body)))
+	if err != nil {
+		return nil, errors.New("invalid_html")
 	}
-	matches := adapterItem.FindAllSubmatch(body, -1)
-	if len(matches) == 0 {
-		return nil, errors.New("no_source_postings")
-	}
-	out := make([]domain.RawJobPosting, 0, len(matches))
-	for _, match := range matches {
-		id := stableID(a.code, strings.TrimSpace(string(match[1])))
+	out := []domain.RawJobPosting{}
+	doc.Find(a.card).Each(func(_ int, s *goquery.Selection) {
+		id := stableSourceID(a.code, attrAny(s, a.id, "data-id"))
+		if id == "" {
+			return
+		}
 		fields := map[string][]string{}
-		for _, field := range fieldPattern.FindAllStringSubmatch(string(match[2]), -1) {
-			key := normalizeField(field[1])
-			value := cleanHTML(field[2])
-			if key != "" && value != "" && allowedField(key) {
-				fields[key] = append(fields[key], value)
+		put := func(key, selector string) {
+			if selector != "" {
+				if v := textAt(s, selector); v != "" {
+					fields[key] = []string{v}
+				}
 			}
 		}
-		sanitized, report := domain.SanitizeFields(fields, []byte(match[2]), "source-adapter")
+		put("title", a.title)
+		put("city", a.city)
+		put("region", a.region)
+		put("sector", a.sector)
+		put("contract_type", a.contract)
+		put("work_mode", a.workMode)
+		put("experience", a.experience)
+		put("education", a.education)
+		put("skills", a.skills)
+		put("languages", a.languages)
+		put("salary", a.salary)
+		if v := attrAt(s, a.published, "datetime"); v != "" {
+			fields["published_at"] = []string{v}
+		}
+		sanitized, report := domain.SanitizeFields(fields, []byte(s.Text()), "source-adapter")
 		out = append(out, domain.RawJobPosting{Version: domain.Version, Source: a.code, ID: id, Fields: sanitized, Minimization: report})
+	})
+	if len(out) == 0 {
+		return nil, errors.New("no_source_postings")
 	}
 	return out, nil
 }
 
-func stableID(source, value string) string {
-	if u, err := url.Parse(value); err == nil && u.Host != "" {
-		value = u.Path
+type dreamjobAdapter struct{}
+
+func (dreamjobAdapter) Source() string { return "SRC-08" }
+func (dreamjobAdapter) Discover(body []byte, page int) ([]string, error) {
+	if page < 1 {
+		return nil, errors.New("invalid_page")
 	}
-	value = strings.Trim(value, "/")
-	if value == "" {
-		return fmt.Sprintf("%s-%s", source, domain.Hash([]byte(value))[:16])
+	rows, err := ParseRSSFeed("SRC-08", body)
+	if err != nil {
+		return nil, err
 	}
-	return source + "-" + domain.Hash([]byte(value))[:16]
+	ids := []string{}
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	return ids, nil
+}
+func (dreamjobAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
+	return ParseRSSFeed("SRC-08", body)
 }
 
-func normalizeField(value string) string {
-	v := strings.ToLower(strings.TrimSpace(value))
-	v = strings.ReplaceAll(v, "-", "_")
-	v = strings.ReplaceAll(v, " ", "_")
-	aliases := map[string]string{"job_title": "title", "poste": "title", "location": "city", "ville": "city", "region": "region", "sector": "sector", "secteur": "sector", "contract": "contract_type", "contrat": "contract_type", "work_mode": "work_mode", "experience": "experience", "education": "education", "skill": "skills", "skills": "skills", "language": "languages", "languages": "languages", "salary": "salary", "published": "published_at"}
-	if key, ok := aliases[v]; ok {
-		return key
-	}
-	return v
+func textAt(s *goquery.Selection, selector string) string {
+	return strings.Join(strings.Fields(s.Find(selector).First().Text()), " ")
 }
-
-func allowedField(key string) bool {
-	for _, item := range []string{"title", "city", "region", "sector", "contract_type", "work_mode", "experience", "education", "skills", "languages", "salary", "published_at"} {
-		if key == item {
-			return true
+func attrAt(s *goquery.Selection, selector, attr string) string {
+	if selector == "" {
+		return ""
+	}
+	value, _ := s.Find(selector).First().Attr(attr)
+	return strings.TrimSpace(value)
+}
+func attrAny(s *goquery.Selection, attrs ...string) string {
+	for _, attr := range attrs {
+		if value, ok := s.Attr(attr); ok && strings.TrimSpace(value) != "" {
+			return strings.TrimSpace(value)
 		}
 	}
-	return false
+	return ""
 }
-
-func cleanHTML(value string) string {
-	value = regexp.MustCompile(`(?is)<[^>]+>`).ReplaceAllString(value, " ")
-	return strings.Join(strings.Fields(value), " ")
+func stableSourceID(source, value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s-%s", source, domain.Hash([]byte(value))[:16])
 }

@@ -3,8 +3,13 @@ package acquisition
 import "testing"
 
 func TestSourceAdaptersExtractAnalyticalFieldsOnly(t *testing.T) {
-	html := []byte(`<article data-id="/offre/478"><h2 data-field="job-title">Data Analyst</h2><span data-field="city">Casablanca</span><span data-field="sector">Technologie</span><span data-field="contract">CDI</span><span data-field="skills">SQL, Python</span><div data-field="company">Acme</div><p data-field="description">Call +212 600 000 000</p></article>`)
-	for _, code := range []string{"SRC-02", "SRC-09", "SRC-10", "SRC-11"} {
+	fixtures := map[string][]byte{
+		"SRC-02": []byte(`<article data-job-id="rk-177"><h2>Data Analyst</h2><span class="location">Casablanca</span><span class="sector">Technologie</span><span class="contract">CDI</span><span class="skills">SQL, Python</span><div class="company">Acme</div></article>`),
+		"SRC-09": []byte(`<article data-offer-id="te-21"><h3>Technicien solaire</h3><span class="city">Rabat</span><span class="sector">Energie</span><span class="contract">CDD</span><span class="work-mode">Terrain</span></article>`),
+		"SRC-10": []byte(`<article data-offer-id="mp-478"><h1>Chargé recrutement</h1><span class="location">Casablanca</span><span class="region">Casablanca-Settat</span><span class="contract">CDI</span><span class="experience">2 ans</span></article>`),
+		"SRC-11": []byte(`<article data-offer-id="st-110"><h2>Pricing intern</h2><span class="city">Marrakech</span><span class="sector">Tourisme</span><span class="contract">Stage</span><span class="work-mode">Hybride</span></article>`),
+	}
+	for code, html := range fixtures {
 		adapter, ok := AdapterFor(code)
 		if !ok {
 			t.Fatalf("adapter missing for %s", code)

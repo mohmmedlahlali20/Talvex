@@ -134,20 +134,24 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 		var openErr error
 		if cfg.mode == "live" && cfg.sources[source] != "" {
 			persistedEligible, eligibilityErr := postgres.SourceEligible(ctx, cfg.databaseURL, source)
-			if eligibilityErr != nil { openErr = errors.New("source_eligibility_lookup_failed") } else if !persistedEligible { openErr = errors.New("source_not_eligible") }
+			if eligibilityErr != nil {
+				openErr = errors.New("source_eligibility_lookup_failed")
+			} else if !persistedEligible {
+				openErr = errors.New("source_not_eligible")
+			}
 			if openErr == nil {
 				parser, ok := acquisition.AdapterFor(source)
 				if !ok {
 					openErr = errors.New("source_adapter_unavailable")
 				} else {
-				acq := acquisition.LoadConfigFromEnv()
-				policy := ports.SourcePolicy{SourceCode: source, Enabled: os.Getenv("TALVEX_SOURCE_"+source+"_APPROVED") == "1", AssessmentStatus: os.Getenv("TALVEX_SOURCE_" + source + "_STATUS")}
-				provider := ports.AcquisitionProvider(acquisition.NewDirectHTTPProvider(acq.HTTP, nil))
-				if strings.EqualFold(os.Getenv("TALVEX_SOURCE_"+source+"_METHOD"), "cloudflare") {
-					provider = acquisition.NewCloudflareBrowserProvider(acq.Cloudflare, nil)
-				} else if source == "SRC-08" {
-					provider = acquisition.NewRSSProvider(acq.RSS, nil)
-				}
+					acq := acquisition.LoadConfigFromEnv()
+					policy := ports.SourcePolicy{SourceCode: source, Enabled: os.Getenv("TALVEX_SOURCE_"+source+"_APPROVED") == "1", AssessmentStatus: os.Getenv("TALVEX_SOURCE_" + source + "_STATUS")}
+					provider := ports.AcquisitionProvider(acquisition.NewDirectHTTPProvider(acq.HTTP, nil))
+					if strings.EqualFold(os.Getenv("TALVEX_SOURCE_"+source+"_METHOD"), "cloudflare") {
+						provider = acquisition.NewCloudflareBrowserProvider(acq.Cloudflare, nil)
+					} else if source == "SRC-08" {
+						provider = acquisition.NewRSSProvider(acq.RSS, nil)
+					}
 					adapter, openErr = acquisition.NewNetworkAdapter(provider, parser, policy, cfg.sources[source])
 				}
 			}

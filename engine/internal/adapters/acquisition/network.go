@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"net/url"
+	"strconv"
 	"sync"
 
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/domain"
@@ -29,7 +29,9 @@ func NewNetworkAdapter(provider ports.AcquisitionProvider, parser SourceAdapter,
 		return nil, errors.New("network_adapter_configuration_invalid")
 	}
 	strategy := "query_page"
-	if parser.Source() == "SRC-08" { strategy = "single" }
+	if parser.Source() == "SRC-08" {
+		strategy = "single"
+	}
 	return &NetworkAdapter{provider: provider, parser: parser, policy: policy, url: endpoint, strategy: strategy, pages: map[string][]byte{}}, nil
 }
 
@@ -43,7 +45,16 @@ func (a *NetworkAdapter) Discover(ctx context.Context, checkpoint string) (ports
 		}
 	}
 	target := a.url
-	if a.strategy == "query_page" { parsed, parseErr := url.Parse(a.url); if parseErr != nil { return ports.Page{}, errors.New("invalid_source_endpoint") }; query := parsed.Query(); query.Set("page", strconv.Itoa(page)); parsed.RawQuery = query.Encode(); target = parsed.String() }
+	if a.strategy == "query_page" {
+		parsed, parseErr := url.Parse(a.url)
+		if parseErr != nil {
+			return ports.Page{}, errors.New("invalid_source_endpoint")
+		}
+		query := parsed.Query()
+		query.Set("page", strconv.Itoa(page))
+		parsed.RawQuery = query.Encode()
+		target = parsed.String()
+	}
 	res, err := a.provider.Fetch(ctx, ports.FetchRequest{Policy: a.policy, URL: target})
 	if err != nil {
 		return ports.Page{}, err

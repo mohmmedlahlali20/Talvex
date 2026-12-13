@@ -20,6 +20,7 @@ type htmlAdapter struct {
 }
 
 var sourceAdapters = map[string]htmlAdapter{
+	"TST01": {code: "TST01", card: "article[data-job-id]", id: "data-job-id", title: "h2", city: ".location", published: "time[datetime], time"},
 	"SRC-02": {code: "SRC-02", card: "article[data-job-id], article[data-id]", id: "data-job-id", title: "h2, h3", city: "[data-location], .location", sector: "[data-sector], .sector", contract: "[data-contract], .contract", skills: "[data-skills], .skills", published: "time[datetime], time"},
 	"SRC-09": {code: "SRC-09", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-city], .city", sector: "[data-sector], .sector", contract: "[data-contract], .contract", workMode: "[data-work-mode], .work-mode", published: "time[datetime], time"},
 	"SRC-10": {code: "SRC-10", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-location], .location", region: "[data-region], .region", contract: "[data-contract], .contract", experience: "[data-experience], .experience", education: "[data-education], .education", published: "time[datetime], time"},

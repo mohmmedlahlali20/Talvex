@@ -76,8 +76,14 @@ func runFixtures(ctx context.Context, name string, cfg config, options ingestion
 	}
 
 	jobs := make(chan string, 12)
+	codes := []string{}
+	if options.source == "TST01" {
+		codes = append(codes, "TST01")
+	}
 	for i := 1; i <= 12; i++ {
-		code := fmt.Sprintf("SRC-%02d", i)
+		codes = append(codes, fmt.Sprintf("SRC-%02d", i))
+	}
+	for _, code := range codes {
 		if options.source == "all" || options.source == code {
 			jobs <- code
 		}

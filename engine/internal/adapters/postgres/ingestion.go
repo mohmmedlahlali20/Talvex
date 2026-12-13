@@ -138,6 +138,9 @@ func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, 
 		if err := r.updateExplorer(ctx, tx, artifact, jobs); err != nil {
 			return err
 		}
+		if err := r.updateSandboxSnapshot(ctx, tx, artifact, metrics, jobs); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ingestion.ingestion_runs SET status=$2,finished_at=now(),
 		metrics=COALESCE($3,metrics),artifact_key=NULLIF($4,''),quarantine_key=NULLIF($5,'') WHERE id=$1`,

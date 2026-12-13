@@ -109,11 +109,19 @@ final class FixtureMarket
             }
             $rows[] = ['value' => (string) $name, 'count' => $count];
         }
-        $meta['suppressed_groups'] = $suppressed;
-        if ($suppressed > 0) {
-            $meta['limitations'][] = "Groups with fewer than {$minGroupSize} postings are suppressed to prevent individual posting reconstruction.";
-        }
         usort($rows, fn (array $a, array $b): int => ($b['count'] <=> $a['count']) ?: strcmp($a['value'], $b['value']));
+
+        // Complementary suppression / known_count withholding: if exactly 1 group was suppressed,
+        // prevent trivial subtraction against known_count or sample_size.
+        if ($suppressed === 1 && count($rows) >= 2) {
+            array_pop($rows);
+            $suppressed++;
+        }
+        if ($suppressed > 0) {
+            $meta['known_count'] = null;
+            $meta['limitations'][] = "Groups with fewer than {$minGroupSize} postings are suppressed (and exact known_count is withheld) to mitigate complementary differencing.";
+        }
+        $meta['suppressed_groups'] = $suppressed;
 
         return $this->paginate($rows, $page, $perPage, $meta);
     }

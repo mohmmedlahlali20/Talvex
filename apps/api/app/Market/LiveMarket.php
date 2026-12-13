@@ -73,6 +73,14 @@ final class LiveMarket
             }
             $rows[] = ['value' => (string) $group->group_key, 'count' => (int) $group->posting_count];
         }
+        if ($suppressed === 1 && count($rows) >= 2) {
+            array_pop($rows);
+            $suppressed++;
+        }
+        if ($suppressed > 0) {
+            $meta['sample_size'] = null;
+            $meta['limitations'][] = 'Exact sample_size is withheld when small groups are suppressed to mitigate complementary differencing.';
+        }
         $meta['suppressed_groups'] = $suppressed;
         $total = count($rows);
 

@@ -148,12 +148,14 @@ final class PrivacyAndMarketTest extends TestCase
             ->assertJsonPath('meta.synthetic', true)
             ->assertJsonPath('meta.data_classification', 'synthetic_fixture')
             ->assertJsonPath('meta.min_group_size', 3)
+            ->assertJsonPath('meta.known_count', null)
             ->assertJsonPath('meta.suppressed_groups', 1);
 
         $this->withToken($key)->getJson('/api/v1/sandbox/market/regions')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.value', 'Casablanca-Settat')
+            ->assertJsonPath('meta.known_count', null)
             ->assertJsonPath('meta.suppressed_groups', 1);
 
         $this->withToken($key)->getJson('/api/v1/sandbox/data-quality')
@@ -194,6 +196,7 @@ final class PrivacyAndMarketTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.value', 'Technologie')
             ->assertJsonPath('meta.min_group_size', 5)
+            ->assertJsonPath('meta.sample_size', null)
             ->assertJsonPath('meta.suppressed_groups', 1);
     }
 }

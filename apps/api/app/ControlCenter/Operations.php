@@ -12,7 +12,7 @@ final class Operations
 {
     private const REASONS = [
         'malformed_record', 'missing_title', 'conflicting_title', 'invalid_bronze_contract',
-        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url',
+        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url', 'privacy_violation_employer_in_title',
         'checkpoint_saved', 'fixture_open_failed', 'checkpoint_read_failed', 'fixture_discovery_failed',
         'checkpoint_did_not_advance', 'fixture_retrieval_failed', 'posting_lookup_failed', 'bronze_encode_failed',
         'bronze_write_failed', 'page_commit_failed', 'collection_incomplete', 'postings_read_failed',
@@ -22,7 +22,7 @@ final class Operations
 
     private const QUARANTINE = [
         'malformed_record', 'missing_title', 'conflicting_title', 'invalid_bronze_contract',
-        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url',
+        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url', 'privacy_violation_employer_in_title',
     ];
 
     private const PROHIBITED_FIELDS = [

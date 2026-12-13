@@ -15,6 +15,7 @@ export default defineNuxtConfig({
     } } },
   },
   runtimeConfig: {
+    apiOrigin: 'http://127.0.0.1:18081',
     public: {
       apiOrigin: 'http://127.0.0.1:18081',
       siteOrigin: 'http://localhost:3000',

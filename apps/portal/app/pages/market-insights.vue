@@ -19,7 +19,7 @@ const quality = ref<ApiResponse | null>(null)
 const chartRefs = { sectors: ref<HTMLElement | null>(null), occupations: ref<HTMLElement | null>(null), skills: ref<HTMLElement | null>(null), regions: ref<HTMLElement | null>(null) }
 let charts: ChartInstance[] = []
 
-const api = useSandboxApi()
+const api = useSandboxApi({ proxy: true })
 const rows = (response: ApiResponse | null) => Array.isArray(response?.data) ? response.data as Row[] : []
 const meta = computed(() => overview.value?.meta ?? sectors.value?.meta ?? {})
 const counts = computed(() => overview.value?.data as Record<string, number> | undefined)

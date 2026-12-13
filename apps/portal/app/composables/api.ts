@@ -1,6 +1,7 @@
-export function useSandboxApi() {
+export function useSandboxApi(options: { proxy?: boolean } = {}) {
   const config = useRuntimeConfig()
-  const apiOrigin = computed(() => new URL(String(config.public.apiOrigin)).origin)
+  const proxied = options.proxy === true
+  const apiOrigin = computed(() => new URL(String(config.public.apiOrigin || config.apiOrigin || 'http://127.0.0.1:18081')).origin)
   const endpoints = {
     overview: { path: '/api/v1/sandbox/market/overview', label: 'Market overview', paginated: false },
     regions: { path: '/api/v1/sandbox/market/regions', label: 'Regions', paginated: true },
@@ -14,17 +15,17 @@ export function useSandboxApi() {
 
   function endpointUrl(key: Endpoint, page?: number, perPage?: number) {
     const route = endpoints[key]
-    const url = new URL(route.path, apiOrigin.value)
+    const url = new URL(proxied ? route.path.replace('/api/v1/sandbox', '/api/sandbox') : route.path, proxied ? 'http://nuxt.local' : apiOrigin.value)
     if (route.paginated && page) url.searchParams.set('page', String(page))
     if (route.paginated && perPage) url.searchParams.set('per_page', String(perPage))
     return url
   }
 
   async function request(url: URL, method: 'GET' | 'POST', key?: string) {
-    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== apiOrigin.value) {
+    if (!proxied && (!['http:', 'https:'].includes(url.protocol) || url.origin !== apiOrigin.value)) {
       throw new Error('Unexpected API origin')
     }
-    return fetch(url, {
+    return fetch(proxied ? `${url.pathname}${url.search}` : url, {
       method,
       headers: { Accept: 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       credentials: 'omit',
@@ -37,8 +38,8 @@ export function useSandboxApi() {
   return {
     apiOrigin, endpoints, endpointUrl,
     read: (key: Endpoint, token: string, page?: number, perPage?: number) => request(endpointUrl(key, page, perPage), 'GET', token),
-    issue: () => request(new URL('/api/v1/sandbox/keys', apiOrigin.value), 'POST'),
-    revoke: (token: string) => request(new URL('/api/v1/sandbox/keys/revoke', apiOrigin.value), 'POST', token),
+    issue: () => request(new URL(proxied ? '/api/sandbox/keys' : '/api/v1/sandbox/keys', proxied ? 'http://nuxt.local' : apiOrigin.value), 'POST'),
+    revoke: (token: string) => request(new URL(proxied ? '/api/sandbox/keys/revoke' : '/api/v1/sandbox/keys/revoke', proxied ? 'http://nuxt.local' : apiOrigin.value), 'POST', token),
     probe: (kind: 'health' | 'readiness') => request(new URL(`/api/v1/${kind}`, apiOrigin.value), 'GET'),
   }
 }

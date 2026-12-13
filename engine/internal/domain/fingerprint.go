@@ -23,7 +23,6 @@ type exactFingerprintPayload struct {
 	SalaryPeriod string   `json:"salary_period,omitempty"`
 	PublishedAt  string   `json:"published_at"`
 }
-
 type semanticSignaturePayload struct {
 	Role         string   `json:"role"`
 	Location     string   `json:"location"`

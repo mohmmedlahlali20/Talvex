@@ -18,7 +18,6 @@ import (
 func approvedPolicy() ports.SourcePolicy {
 	return ports.SourcePolicy{SourceCode: "SRC-09", Enabled: true, AssessmentStatus: "APPROVED"}
 }
-
 func TestCloudflareBrowserProviderRetriesAndMonitorsUsage(t *testing.T) {
 	var attempts atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

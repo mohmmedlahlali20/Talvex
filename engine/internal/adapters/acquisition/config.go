@@ -14,7 +14,6 @@ type BudgetConfig struct {
 	DailyRequests  int
 	BrowserMSLimit int64
 }
-
 type CloudflareConfig struct {
 	AccountID string
 	APIToken  string

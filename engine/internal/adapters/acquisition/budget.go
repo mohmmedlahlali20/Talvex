@@ -18,7 +18,6 @@ type Guard struct {
 	usage    ports.UsageSnapshot
 	dayKey   string
 }
-
 func NewGuard(provider string, budget BudgetConfig) *Guard {
 	conc := budget.MaxConcurrency
 	if conc < 1 {

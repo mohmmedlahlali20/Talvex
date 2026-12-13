@@ -23,7 +23,6 @@ type CloudflareBrowserProvider struct {
 	client *http.Client
 	guard  *Guard
 }
-
 func NewCloudflareBrowserProvider(cfg CloudflareConfig, client *http.Client) *CloudflareBrowserProvider {
 	if client == nil {
 		client = &http.Client{}

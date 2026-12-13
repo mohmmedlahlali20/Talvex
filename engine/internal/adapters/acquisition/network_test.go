@@ -16,7 +16,7 @@ func TestNetworkAdapterPaginationAndCheckpoint(t *testing.T) {
 			_, _ = w.Write([]byte(`<article data-job-id="two"><h2>Developer</h2><span class="location">Rabat</span></article>`))
 			return
 		}
-		_, _ = w.Write([]byte(`<article data-job-id="one"><h2>Analyst</h2><span class="location">Casablanca</span></article>`))
+		_, _ = w.Write([]byte(`<article data-job-id="one"><h2>Analyst</h2><span class="location">Casablanca</span></article><article data-job-id="one-b"><h2>Engineer</h2><span class="location">Fes</span></article>`))
 	}))
 	defer server.Close()
 	parser, _ := AdapterFor("SRC-02")

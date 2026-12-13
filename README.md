@@ -17,3 +17,22 @@ For Linux execution on Docker Desktop, set `DATABASE_URL` in an ignored root `.e
 Run `php vendor/bin/pint --test` and `php artisan test` in `apps/api`. For Laravel tests, create the dedicated test database with `docker compose exec postgres createdb -U talvex talvex_test`. Replace `talvex` with your PostgreSQL user if you changed it. Run `go mod verify`, `go vet ./...`, `go test ./...`, and `go build ./cmd/...` from `engine`.
 
 The v1 endpoint contract is in `contracts/openapi/v1.yaml`.
+
+## Sprint 02 fixture ingestion
+
+Run the Laravel migrations before starting the fixture pipeline. From the repository root, with PostgreSQL and MinIO running and `.env.engine` configured as shown above:
+
+```sh
+docker compose --env-file .env --env-file .env.engine build engine
+docker compose --env-file .env --env-file .env.engine run --rm engine --fixtures --source SRC-01 --max-pages 1
+docker compose --env-file .env --env-file .env.engine run --rm engine --fixtures
+docker compose --env-file .env --env-file .env.engine run --rm --entrypoint /usr/local/bin/processor engine --fixtures
+```
+
+The collector resumes from its last committed page. Rerun the collector to confirm a completed checkpoint skips work. Rerun the processor to confirm the same snapshot resolves to the same object key. Both commands accept `--source`, `--workers`, `--timeout` and `--retries`. Use a fresh fixture database for the optional acceptance test, then perform the pause, resume and replay steps above. From `engine`, run `go test -count=1 ./tests` with the engine connection variables and `TALVEX_FIXTURE_INTEGRATION=1`.
+
+Bronze stores allowlisted synthetic source payloads in content-addressed JSON envelopes. PostgreSQL records the authoritative collection timestamp and deduplicates by source, fixture stream and posting ID. The first occurrence of an ID wins within a fixture stream. Change the fixture stream version when changing its input dataset. Silver publishes typed Parquet by source with nullable fields and JSON provenance. Quarantine contains posting identifiers and reason codes. Inspect run status, counters and artifact keys in `ingestion.ingestion_runs`, and error codes in `ingestion.ingestion_errors`.
+
+The processor counts duplicate input rows in the total. Field completeness is the count of valid rows with an observed or inferred value, divided by the valid row count for a rate. Conflicts and ambiguous values preserve evidence and leave the normalized value null. Dates retain source precision. A single stated salary populates the minimum and leaves the maximum null.
+
+See [the Emploi.ma access assessment](docs/emploi-ma-access.md) and [the versioned job schemas](contracts/schemas).

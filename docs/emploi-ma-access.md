@@ -1,0 +1,7 @@
+# Emploi.ma collection assessment
+
+Emploi.ma offers public job listings and a recruiter portal. Its FAQ documents candidate accounts, saved-search alerts, and recruiter workflows. These are user-facing services. No documented public jobs API, redistribution feed, or commercial ingestion export was identified in the reviewed official material. [Job listings](https://www.emploi.ma/) · [Recruiter portal](https://www.emploi.ma/recrutement) · [FAQ](https://www.emploi.ma/questions-frequemment-posees-faq)
+
+The published candidate terms restrict robots, commercial use and further disclosure. The terms also restrict extracting site databases without express, prior written permission. The recruiter terms contain separate account restrictions. The robots.txt endpoint could not be verified during this assessment. Robots directives alone would not establish permission for commercial collection. [Terms of use](https://www.emploi.ma/conditions-generales-utilisation) · [Recruiter terms](https://www.emploi.ma/conditions-generales-vente-utilisation)
+
+Keep live collection disabled. Use the publisher's contact channel to request written approval and an official API, feed or licensed export for aggregate labor-market analysis. Confirm permitted fields, purpose, retention, frequency, attribution and withdrawal before enabling any live adapter. Synthetic fixtures make no requests to Emploi.ma. [Publisher contact](https://www.emploi.ma/contact)

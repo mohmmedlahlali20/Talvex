@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 
 const baseURL = process.env.TALVEX_PORTAL_URL || 'http://127.0.0.1:3000'
-const api = process.env.TALVEX_API_URL || 'http://127.0.0.1:18081'
+const api = process.env.TALVEX_API_URL || 'http://talvex.test'
 const shots = process.env.TALVEX_BROWSER_SCREENSHOTS
 if (shots) await mkdir(shots, {recursive:true})
 const browser = await chromium.launch({
@@ -27,7 +27,7 @@ try {
   }
 
   for (const path of ['/', '/docs', '/docs/quickstart', '/docs/authentication', '/docs/rate-limits', '/docs/errors',
-    '/docs/data-quality', '/docs/endpoints', '/playground', '/api-key', '/pricing', '/status', '/changelog', '/terms', '/privacy',
+    '/docs/data-quality', '/docs/endpoints', '/playground', '/api-key', '/market-insights', '/pricing', '/status', '/changelog', '/terms', '/privacy',
     '/robots.txt', '/sitemap.xml', '/api/openapi']) {
     const response = await page.request.get(path)
     assert.equal(response.status(),200,`Public route failed: ${path}`)
@@ -85,6 +85,14 @@ try {
   await page.getByRole('button',{name:'Send request'}).click()
   await page.getByRole('status').filter({hasText:'200'}).waitFor()
   await page.getByText(/"synthetic": true/).waitFor()
+
+  await page.goto('/market-insights')
+  await heading('Market insights')
+  await page.getByText('Synthetic sandbox',{exact:true}).waitFor()
+  await page.getByText('Market overview',{exact:true}).waitFor()
+  await page.getByText('Morocco coverage',{exact:true}).waitFor()
+  const blockedProxyPath = await page.request.get('/api/sandbox/admin')
+  assert.equal(blockedProxyPath.status(),405,'Sandbox proxy must reject unallowlisted paths')
   await page.getByRole('tab',{name:'Headers'}).click()
   await page.getByText('x-ratelimit-remaining',{exact:true}).waitFor()
   await page.getByRole('tab',{name:'JSON'}).click()

@@ -15,9 +15,9 @@ export default defineNuxtConfig({
     } } },
   },
   runtimeConfig: {
-    apiOrigin: 'http://127.0.0.1:18081',
+    apiOrigin: 'http://talvex.test',
     public: {
-      apiOrigin: 'http://127.0.0.1:18081',
+      apiOrigin: 'http://talvex.test',
       siteOrigin: 'http://localhost:3000',
     },
   },

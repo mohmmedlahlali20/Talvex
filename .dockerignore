@@ -1,0 +1,11 @@
+**
+!engine/
+!engine/**
+engine/bin/
+engine/**/*.exe
+engine/**/*.duckdb
+engine/**/*.parquet
+engine/**/.env*
+!infrastructure/
+!infrastructure/docker/
+!infrastructure/docker/*.Dockerfile

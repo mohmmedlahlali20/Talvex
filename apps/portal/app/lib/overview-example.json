@@ -1,0 +1,19 @@
+{
+  "data": {
+    "valid": 12,
+    "invalid": 3,
+    "duplicates": 1,
+    "input_records": 16,
+    "fixture_sources": 12
+  },
+  "meta": {
+    "environment": "sandbox",
+    "synthetic": true,
+    "dataset_version": "fixture-v1",
+    "snapshot": "7eb7c0ec2084baab54999c3b",
+    "sample_size": 12,
+    "limitations": [
+      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+    ]
+  }
+}

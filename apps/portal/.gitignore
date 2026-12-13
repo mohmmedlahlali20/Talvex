@@ -1,0 +1,9 @@
+.nuxt/
+.output/
+.data/
+node_modules/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example

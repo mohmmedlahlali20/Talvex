@@ -2,7 +2,6 @@ package domain
 
 import (
 	"errors"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -17,10 +16,25 @@ func Normalize(raw RawJobPosting, collected time.Time) (NormalizedJobPosting, er
 	if raw.Malformed || raw.Version != Version || raw.Source == "" || raw.ID == "" {
 		return NormalizedJobPosting{}, errors.New("malformed_record")
 	}
-	job := NormalizedJobPosting{Version: Version, Source: raw.Source, ID: raw.ID, CollectedAt: collected.UTC(), Provenance: make(map[string]Provenance)}
+	for field := range raw.Fields {
+		if ProhibitedFieldNames[strings.ToLower(strings.TrimSpace(field))] {
+			return NormalizedJobPosting{}, errors.New("privacy_violation_prohibited_field")
+		}
+	}
+
+	job := NormalizedJobPosting{
+		Version:      Version,
+		Source:       raw.Source,
+		ID:           raw.ID,
+		CollectedAt:  collected.UTC(),
+		DedupStatus:  DedupUnique,
+		Minimization: raw.Minimization,
+		Provenance:   make(map[string]Provenance),
+	}
 	for _, field := range []string{"source", "id", "collected_at"} {
 		job.Provenance[field] = Provenance{State: Observed, Source: raw.Source}
 	}
+
 	text := func(field string) *string {
 		values := clean(raw.Fields[field])
 		p := Provenance{State: Missing, Source: raw.Source, Input: values}
@@ -45,6 +59,7 @@ func Normalize(raw RawJobPosting, collected time.Time) (NormalizedJobPosting, er
 		job.Provenance[field] = Provenance{State: state, Source: raw.Source, Input: values}
 		return values
 	}
+
 	job.Title = text("title")
 	if job.Title == nil {
 		if job.Provenance["title"].State == Conflicting {
@@ -52,10 +67,65 @@ func Normalize(raw RawJobPosting, collected time.Time) (NormalizedJobPosting, er
 		}
 		return job, errors.New("missing_title")
 	}
-	job.Company = text("company")
-	job.Location = text("location")
+
 	job.Occupation = text("occupation")
+	if job.Occupation == nil && job.Provenance["occupation"].State == Missing {
+		if inferred, ok := InferOccupation(*job.Title); ok {
+			job.Occupation = &inferred
+			job.Provenance["occupation"] = Provenance{State: Inferred, Source: "talvex.occupation_rules", Input: []string{*job.Title}}
+		}
+	}
+
 	job.Sector = text("sector")
+
+	// City resolves from explicit "city" field, or falls back to "location".
+	var inferredRegionFromCity string
+	cityValues := clean(raw.Fields["city"])
+	cityInputField := "city"
+	if len(cityValues) == 0 {
+		cityValues = clean(raw.Fields["location"])
+		if len(cityValues) > 0 {
+			cityInputField = "location"
+		}
+	}
+	cityProv := Provenance{State: Missing, Source: raw.Source, Input: cityValues}
+	switch len(cityValues) {
+	case 0:
+	case 1:
+		canonicalCity, reg, _ := NormalizeCity(cityValues[0])
+		cityProv.State = Observed
+		if cityInputField == "location" {
+			cityProv.State = Observed
+		}
+		job.City = &canonicalCity
+		inferredRegionFromCity = reg
+	default:
+		cityProv.State = Conflicting
+	}
+	job.Provenance["city"] = cityProv
+
+	// Region resolves from explicit "region" field, or is inferred from verified Moroccan city mapping.
+	regionValues := clean(raw.Fields["region"])
+	regionProv := Provenance{State: Missing, Source: raw.Source, Input: regionValues}
+	switch len(regionValues) {
+	case 0:
+		if inferredRegionFromCity != "" {
+			reg := inferredRegionFromCity
+			job.Region = &reg
+			regionProv = Provenance{State: Inferred, Source: "talvex.morocco_geo", Input: []string{*job.City}}
+		}
+	case 1:
+		if canonicalRegion, ok := NormalizeRegion(regionValues[0]); ok {
+			job.Region = &canonicalRegion
+			regionProv.State = Observed
+		} else {
+			regionProv.State = Ambiguous
+		}
+	default:
+		regionProv.State = Conflicting
+	}
+	job.Provenance["region"] = regionProv
+
 	job.ContractType = text("contract_type")
 	job.WorkMode = text("work_mode")
 	job.Experience = text("experience")
@@ -69,21 +139,7 @@ func Normalize(raw RawJobPosting, collected time.Time) (NormalizedJobPosting, er
 			markAmbiguous(job.Provenance, "published_at")
 		}
 	}
-	job.Provenance["canonical_url"] = Provenance{State: Missing, Source: raw.Source}
-	if raw.CanonicalURL != nil && strings.TrimSpace(*raw.CanonicalURL) != "" {
-		value := strings.TrimSpace(*raw.CanonicalURL)
-		parsed, err := url.Parse(value)
-		p := Provenance{State: Ambiguous, Source: raw.Source}
-		if err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Hostname() != "" && parsed.User == nil {
-			parsed.RawQuery = ""
-			parsed.ForceQuery = false
-			parsed.Fragment = ""
-			canonical := parsed.String()
-			job.CanonicalURL = &canonical
-			p.State = Observed
-		}
-		job.Provenance["canonical_url"] = p
-	}
+
 	if value := text("salary"); value != nil {
 		job.Salary = parseSalary(*value)
 		if job.Salary == nil {
@@ -104,6 +160,12 @@ func Normalize(raw RawJobPosting, collected time.Time) (NormalizedJobPosting, er
 		}
 		job.Provenance[field] = p
 	}
+
+	if err := ValidatePrivacy(job); err != nil {
+		return job, err
+	}
+	job.PrivacyValidated = true
+	job.ContentFingerprint, job.SemanticSignature = ComputeFingerprints(job)
 	return job, nil
 }
 

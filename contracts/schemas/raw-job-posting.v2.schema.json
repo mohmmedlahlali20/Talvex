@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RawJobPosting v2 (Privacy-Minimized Bronze)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "id",
+    "fields",
+    "minimization"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^SRC-(0[1-9]|1[0-2])$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/stringList" },
+        "occupation": { "$ref": "#/$defs/stringList" },
+        "sector": { "$ref": "#/$defs/stringList" },
+        "city": { "$ref": "#/$defs/stringList" },
+        "region": { "$ref": "#/$defs/stringList" },
+        "location": { "$ref": "#/$defs/stringList" },
+        "contract_type": { "$ref": "#/$defs/stringList" },
+        "work_mode": { "$ref": "#/$defs/stringList" },
+        "experience": { "$ref": "#/$defs/stringList" },
+        "education": { "$ref": "#/$defs/stringList" },
+        "skills": { "$ref": "#/$defs/stringList" },
+        "languages": { "$ref": "#/$defs/stringList" },
+        "salary": { "$ref": "#/$defs/stringList" },
+        "published_at": { "$ref": "#/$defs/stringList" }
+      }
+    },
+    "malformed": {
+      "type": "boolean"
+    },
+    "minimization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "pii_redactions"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stripped_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pii_redactions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transient_content_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "collected_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "stringList": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

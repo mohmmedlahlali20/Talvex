@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const Version = 1
+const Version = 2
 
 type State string
 
@@ -19,20 +19,35 @@ const (
 	Conflicting State = "conflicting"
 )
 
+type DedupStatus string
+
+const (
+	DedupUnique            DedupStatus = "unique"
+	DedupExactDuplicate    DedupStatus = "exact_duplicate"
+	DedupUncertainSemantic DedupStatus = "uncertain_semantic_match"
+)
+
 type Provenance struct {
 	State  State    `json:"state"`
 	Source string   `json:"source"`
 	Input  []string `json:"input,omitempty"`
 }
 
+// MinimizationReport records only non-identifying audit counts and stripped field names.
+type MinimizationReport struct {
+	Provider             string   `json:"provider"`
+	StrippedFields       []string `json:"stripped_fields,omitempty"`
+	PIIRedactions        int      `json:"pii_redactions"`
+	TransientContentHash string   `json:"transient_content_hash,omitempty"`
+}
+
 type RawJobPosting struct {
 	Version      int                 `json:"version"`
 	Source       string              `json:"source"`
 	ID           string              `json:"id"`
-	CanonicalURL *string             `json:"canonical_url"`
 	Fields       map[string][]string `json:"fields"`
 	Malformed    bool                `json:"malformed,omitempty"`
-	Payload      json.RawMessage     `json:"raw_payload"`
+	Minimization MinimizationReport  `json:"minimization"`
 	CollectedAt  *time.Time          `json:"collected_at,omitempty"`
 }
 
@@ -45,25 +60,29 @@ type Salary struct {
 }
 
 type NormalizedJobPosting struct {
-	Version      int                   `json:"version"`
-	Source       string                `json:"source"`
-	ID           string                `json:"id"`
-	CanonicalURL *string               `json:"canonical_url"`
-	Title        *string               `json:"title"`
-	Company      *string               `json:"company"`
-	Location     *string               `json:"location"`
-	Occupation   *string               `json:"occupation"`
-	Sector       *string               `json:"sector"`
-	ContractType *string               `json:"contract_type"`
-	WorkMode     *string               `json:"work_mode"`
-	Experience   *string               `json:"experience"`
-	Education    *string               `json:"education"`
-	Skills       []string              `json:"skills"`
-	Languages    []string              `json:"languages"`
-	Salary       *Salary               `json:"salary"`
-	PublishedAt  *string               `json:"published_at"`
-	CollectedAt  time.Time             `json:"collected_at"`
-	Provenance   map[string]Provenance `json:"provenance"`
+	Version            int                   `json:"version"`
+	Source             string                `json:"source"`
+	ID                 string                `json:"id"`
+	Title              *string               `json:"title"`
+	Occupation         *string               `json:"occupation"`
+	Sector             *string               `json:"sector"`
+	City               *string               `json:"city"`
+	Region             *string               `json:"region"`
+	ContractType       *string               `json:"contract_type"`
+	WorkMode           *string               `json:"work_mode"`
+	Experience         *string               `json:"experience"`
+	Education          *string               `json:"education"`
+	Skills             []string              `json:"skills"`
+	Languages          []string              `json:"languages"`
+	Salary             *Salary               `json:"salary"`
+	PublishedAt        *string               `json:"published_at"`
+	CollectedAt        time.Time             `json:"collected_at"`
+	ContentFingerprint string                `json:"content_fingerprint"`
+	SemanticSignature  string                `json:"semantic_signature"`
+	DedupStatus        DedupStatus           `json:"dedup_status"`
+	PrivacyValidated   bool                  `json:"privacy_validated"`
+	Minimization       MinimizationReport    `json:"minimization"`
+	Provenance         map[string]Provenance `json:"provenance"`
 }
 
 func Hash(data []byte) string {

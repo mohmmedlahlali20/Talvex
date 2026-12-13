@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NormalizedJobPosting v2 (Privacy-First Silver)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "id",
+    "title",
+    "occupation",
+    "sector",
+    "city",
+    "region",
+    "contract_type",
+    "work_mode",
+    "experience",
+    "education",
+    "skills",
+    "languages",
+    "salary",
+    "published_at",
+    "collected_at",
+    "content_fingerprint",
+    "semantic_signature",
+    "dedup_status",
+    "privacy_validated",
+    "minimization",
+    "provenance"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^SRC-(0[1-9]|1[0-2])$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occupation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sector": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "region": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contract_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "work_mode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "experience": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "education": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "skills": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "languages": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "salary": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max",
+        "currency",
+        "period",
+        "basis"
+      ],
+      "properties": {
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "currency": {
+          "enum": [
+            "MAD",
+            null
+          ]
+        },
+        "period": {
+          "enum": [
+            "month",
+            "year",
+            "hour",
+            null
+          ]
+        },
+        "basis": {
+          "enum": [
+            "gross",
+            "net",
+            null
+          ]
+        }
+      }
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "content_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "semantic_signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "dedup_status": {
+      "enum": [
+        "unique",
+        "exact_duplicate",
+        "uncertain_semantic_match"
+      ]
+    },
+    "privacy_validated": {
+      "type": "boolean"
+    },
+    "minimization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "pii_redactions"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "stripped_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pii_redactions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transient_content_hash": {
+          "type": "string"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "source"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "observed",
+              "inferred",
+              "missing",
+              "ambiguous",
+              "conflicting"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "input": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

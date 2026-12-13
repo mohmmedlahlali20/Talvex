@@ -13,15 +13,19 @@ import type { GridRow, Kind, Run, SourceAudit } from '@/types/control'
 
 type Evidence = {state:string;source:string;input?:string[]}
 type Posting = {
-  source_code:string;posting_id:string;title:string;company:string|null;location:string|null;occupation:string|null;
-  sector:string|null;contract_type:string|null;work_mode:string|null;published_at:string|null;collected_at:string;mode:string
+  source_code:string;posting_id:string;title:string;city:string|null;region:string|null;location:string|null;
+  occupation:string|null;sector:string|null;contract_type:string|null;work_mode:string|null;published_at:string|null;
+  collected_at:string;mode:string;content_fingerprint:string|null;semantic_signature:string|null;
+  dedup_status:string;privacy_validated:boolean;
   evidence:{experience:string|null;education:string|null;skills:string[]|null;languages:string[]|null;
     salary:{min:number|null;max:number|null;currency:string|null;period:string|null;basis:string|null}|null;
+    minimization?:{provider?:string;stripped_fields?:string[];pii_redactions?:number};
     provenance:Record<string,Evidence>}
 }
 const props=defineProps<{
   kind:Kind; source?:{code:string;name:string;priority:string;enabled:boolean};assessment?:SourceAudit|null;records?:number;history?:Run[];
   quality?:GridRow|null;run?:Run; checkpoint?:{cursor:string;completed:boolean;updated_at:string}|null;errors?:GridRow[];
+  providerUsage?:GridRow[];
   posting?:Posting; item?:{id:number;posting_id:string|null;source_code:string;reason:string;created_at:string;run_id:number;mode:string}
 }>()
 const title=computed(()=>props.source?.name ?? (props.run ? 'Run #'+props.run.id : props.posting?.title ?? 'Quarantined record'))
@@ -65,6 +69,17 @@ const salary=computed(()=>{
           <Definitions v-if="checkpoint" :items="[{label:'Cursor',value:checkpoint.cursor,mono:true},{label:'Collection state',value:checkpoint.completed?'Complete':'Incomplete'},{label:'Saved (UTC)',value:formatDate(checkpoint.updated_at),mono:true}]" />
           <p v-else class="empty">No checkpoint has been committed.</p>
         </section>
+        <section v-if="providerUsage && providerUsage.length" class="panel">
+          <header class="panel-heading"><h2>Provider usage</h2></header>
+          <DataTable label="Run provider usage" :rows="providerUsage" :columns="[
+            {key:'provider',label:'Provider',type:'mono'},
+            {key:'requests_count',label:'Requests',type:'number'},
+            {key:'success_count',label:'Succeeded',type:'number'},
+            {key:'failure_count',label:'Failed',type:'number'},
+            {key:'budget_blocked_count',label:'Budget blocked',type:'number'},
+            {key:'browser_ms',label:'Browser ms',type:'number'},
+          ]" />
+        </section>
         <section class="panel">
           <header class="panel-heading"><h2>Recorded diagnostics</h2></header>
           <DataTable label="Run diagnostics" :rows="errors ?? []" :columns="[
@@ -75,13 +90,19 @@ const salary=computed(()=>{
       </template>
       <template v-else-if="posting">
         <section class="panel">
-          <header class="panel-heading"><h2>Normalized fields</h2><span class="mono subtle">{{ posting.posting_id }}</span></header>
+          <header class="panel-heading"><h2>Normalized analytical fields</h2><Status :value="posting.privacy_validated ? 'Validated' : 'Unverified'" /></header>
           <Definitions :items="[
-            {label:'Source',value:posting.source_code,mono:true},{label:'Company',value:posting.company},{label:'Location',value:posting.location},
+            {label:'Source',value:posting.source_code,mono:true},{label:'Record ID',value:posting.posting_id,mono:true},
+            {label:'City',value:posting.city ?? posting.location},{label:'Region',value:posting.region},
             {label:'Occupation',value:posting.occupation},{label:'Sector',value:posting.sector},{label:'Contract',value:posting.contract_type},
             {label:'Work mode',value:posting.work_mode},{label:'Experience',value:posting.evidence.experience},{label:'Education',value:posting.evidence.education},
             {label:'Skills',value:posting.evidence.skills?.join(', ') ?? null},{label:'Languages',value:posting.evidence.languages?.join(', ') ?? null},{label:'Salary',value:salary},
             {label:'Published',value:posting.published_at},{label:'Collected (UTC)',value:formatDate(posting.collected_at),mono:true},
+            {label:'Dedup status',value:human(posting.dedup_status)},
+            {label:'Content fingerprint',value:posting.content_fingerprint,mono:true},
+            {label:'Semantic signature',value:posting.semantic_signature,mono:true},
+            {label:'Stripped fields',value:posting.evidence.minimization?.stripped_fields?.join(', ') || 'None',mono:true},
+            {label:'PII redactions',value:count(posting.evidence.minimization?.pii_redactions ?? 0)},
           ]" />
         </section>
         <section class="panel">

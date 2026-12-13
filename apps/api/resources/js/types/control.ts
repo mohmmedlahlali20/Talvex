@@ -19,8 +19,18 @@ export type Paginated = {
   data: GridRow[]; total: number; from: number | null; to: number | null
   current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null
 }
+export type ProviderUsage = GridRow & {
+  provider: string; requests: number; succeeded: number; failed: number; budget_blocked: number; browser_ms: number; last_used?: string | null
+}
 export type Quality = {
   totals: {total: number; valid: number; invalid: number; duplicates: number; processing_errors: number}
+  minimization: {
+    stripped_fields_total: number; pii_redactions_total: number
+    privacy_validated: number; privacy_rejected: number
+    stripped_by_field: Record<string, number>
+  }
+  dedup: {unique: number; exact_duplicates: number; uncertain_semantic_matches: number}
+  providers: ProviderUsage[]
   fields: {field: string; present: number; eligible: number; state_eligible: number; missing: number | null; conflicting: number | null}[]
   sources: (GridRow & {source: string; run: number; total: number | null; duplicates: number | null})[]
   latest: string | null; recentErrors: GridRow[]

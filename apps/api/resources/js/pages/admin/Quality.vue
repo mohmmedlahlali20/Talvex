@@ -8,22 +8,25 @@ import {count,percent} from '@/lib/utils'
 import type {Quality} from '@/types/control'
 const props=defineProps<{quality:Quality}>()
 const sourceRows=computed(()=>props.quality.sources.map(row=>({...row,rate:percent(row.duplicates,row.total ?? 0)})))
-const selectedFields=computed(()=>['company','location','sector','salary','published_at'].flatMap(key=> {
+const selectedFields=computed(()=>['occupation','city','region','sector','salary','published_at'].flatMap(key=> {
   const field=props.quality.fields.find(item=>item.field===key)
   return field && field.eligible ? [{label:key.replaceAll('_',' '),value:Math.round(100*field.present/field.eligible)}] : []
 }))
+const strippedBars=computed(()=>Object.entries(props.quality.minimization.stripped_by_field ?? {}).map(([label,value])=>({
+  label:label.replaceAll('_',' '),value,color:'--chart-secondary',
+})))
 </script>
 
 <template>
-  <ControlCenter title="Data Quality" description="Measure validation outcomes and field coverage across the latest Silver snapshots.">
+  <ControlCenter title="Data Quality" description="Measure validation outcomes, data minimization, deduplication and field coverage across the latest Silver snapshots.">
     <ScopeNote><strong>Fixture scope.</strong> Metrics use the latest successful fixture processing run per source.</ScopeNote>
     <div class="stack">
       <dl class="panel metrics">
         <div class="metric"><dt>Input records</dt><dd>{{ count(quality.totals.total) }}</dd><small>Before deduplication</small></div>
-        <div class="metric"><dt>Valid</dt><dd>{{ count(quality.totals.valid) }}</dd><small>Written to Silver</small></div>
-        <div class="metric"><dt>Invalid</dt><dd>{{ count(quality.totals.invalid) }}</dd><small>Quarantined records</small></div>
-        <div class="metric"><dt>Duplicate rate</dt><dd>{{ percent(quality.totals.duplicates,quality.totals.total) }}</dd><small>Duplicates ÷ inputs</small></div>
-        <div class="metric"><dt>Processing errors</dt><dd>{{ count(quality.totals.processing_errors) }}</dd><small>Within selected successful runs</small></div>
+        <div class="metric"><dt>Valid</dt><dd>{{ count(quality.totals.valid) }}</dd><small>{{ count(quality.minimization.privacy_validated) }} privacy-validated</small></div>
+        <div class="metric"><dt>Invalid</dt><dd>{{ count(quality.totals.invalid) }}</dd><small>{{ count(quality.minimization.privacy_rejected) }} privacy-rejected</small></div>
+        <div class="metric"><dt>Stripped fields</dt><dd>{{ count(quality.minimization.stripped_fields_total) }}</dd><small>{{ count(quality.minimization.pii_redactions_total) }} PII redactions</small></div>
+        <div class="metric"><dt>Deduplication</dt><dd>{{ count(quality.dedup.exact_duplicates) }} / {{ count(quality.dedup.uncertain_semantic_matches) }}</dd><small>Exact / semantic matches</small></div>
       </dl>
       <div class="grid-split">
         <section class="panel">
@@ -34,14 +37,28 @@ const selectedFields=computed(()=>['company','location','sector','salary','publi
           </div>
         </section>
         <section class="panel">
-          <header class="panel-heading"><h2>Metric definitions</h2></header>
-          <div class="panel-body stack muted">
-            <p><strong>Completeness</strong> counts observed or inferred values over valid rows tracked for that field.</p>
-            <p><strong>Missing and conflicts</strong> use recorded provenance states. Missing rates divide by rows with state coverage. A dash means the metric was not recorded or has no denominator.</p>
-            <p><strong>Processing errors</strong> on failed attempts are available in the run diagnostics.</p>
+          <header class="panel-heading"><div><h2>Data minimization</h2><p class="subtle">Prohibited attributes stripped prior to Bronze storage</p></div></header>
+          <div class="panel-body">
+            <HorizontalBars v-if="strippedBars.length" :bars="strippedBars" label="Stripped prohibited fields" />
+            <div v-else class="stack muted">
+              <p><strong>Privacy gate</strong> validates every Silver row and provenance input for prohibited fields, emails, phone numbers, and URLs.</p>
+              <p><strong>Deduplication</strong> distinguishes exact content fingerprints from uncertain semantic matches without storing employer names.</p>
+            </div>
           </div>
         </section>
       </div>
+      <section class="panel">
+        <header class="panel-heading"><div><h2>Provider &amp; browser usage</h2><p class="subtle">Acquisition requests, failures, budget blocks and Cloudflare browser rendering time</p></div></header>
+        <DataTable label="Provider usage" :rows="quality.providers" :columns="[
+          {key:'provider',label:'Provider',type:'mono'},
+          {key:'requests',label:'Requests',type:'number'},
+          {key:'succeeded',label:'Succeeded',type:'number'},
+          {key:'failed',label:'Failed',type:'number'},
+          {key:'budget_blocked',label:'Budget blocked',type:'number'},
+          {key:'browser_ms',label:'Browser ms',type:'number'},
+          {key:'last_used',label:'Last used (UTC)',type:'date'},
+        ]" empty="No provider usage has been recorded." />
+      </section>
       <section class="panel">
         <header class="panel-heading"><h2>Field completeness</h2></header>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Field completeness metrics">

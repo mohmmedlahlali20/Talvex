@@ -131,16 +131,20 @@ final class ControlCenterTest extends TestCase
         $this->actingAs($this->admin());
         $id = DB::table('ingestion.silver_search_index')->insertGetId([
             'source_code' => 'SRC-01', 'stream' => 'fixture-v1', 'posting_id' => 'sample',
-            'title' => 'Data specialist', 'location' => 'Rabat', 'work_mode' => 'hybride',
+            'title' => 'Data specialist', 'location' => 'Rabat', 'city' => 'Rabat', 'region' => 'Rabat-Salé-Kénitra',
+            'work_mode' => 'hybride', 'dedup_status' => 'unique', 'privacy_validated' => true,
             'artifact_key' => 'v1/sample.parquet', 'collected_at' => now(),
-            'evidence' => json_encode(['provenance' => ['company' => ['state' => 'missing', 'source' => 'SRC-01']]]),
+            'evidence' => json_encode(['provenance' => ['city' => ['state' => 'observed', 'source' => 'SRC-01']]]),
         ]);
 
         $this->get('/admin/explorer?q=specialist&location=rabat&source=SRC-01&work_mode=hybride&mode=fixture')
-            ->assertInertia(fn (Page $page) => $page->where('rows.total', 1)->where('rows.data.0.mode', 'Fixture'));
+            ->assertInertia(fn (Page $page) => $page->where('rows.total', 1)->where('rows.data.0.mode', 'Fixture')
+                ->where('rows.data.0.city', 'Rabat')->where('rows.data.0.region', 'Rabat-Salé-Kénitra'));
         $this->get('/admin/explorer?location=Casablanca')->assertInertia(fn (Page $page) => $page->where('rows.total', 0));
-        $this->get('/admin/explorer/'.$id)->assertInertia(fn (Page $page) => $page->where('posting.company', null)
-            ->where('posting.evidence.provenance.company.state', 'missing'));
+        $this->get('/admin/explorer/'.$id)->assertInertia(fn (Page $page) => $page->where('posting.city', 'Rabat')
+            ->where('posting.privacy_validated', true)
+            ->where('posting.evidence.provenance.city.state', 'observed')
+            ->missing('posting.company'));
     }
 
     private function admin(): Admin

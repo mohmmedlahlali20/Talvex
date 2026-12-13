@@ -18,11 +18,11 @@ const path=computed(()=>`/admin/${props.kind}`)
 const description:Record<Kind,string>={
   sources:'Review source coverage, permission status and collection activity.',
   runs:'Inspect collector and processor attempts, checkpoints and diagnostics.',
-  explorer:'Search normalized postings in the bounded Silver index.',
-  quarantine:'Review records rejected by the Silver processor.',
+  explorer:'Search privacy-minimized normalized postings in the bounded Silver index.',
+  quarantine:'Review records rejected by the Silver processor and privacy gate.',
 }
 const showQuery=computed(()=>props.kind!=='runs')
-const queryLabel=computed(()=>props.kind==='sources'?'Search sources':props.kind==='quarantine'?'Search IDs or reasons':'Search titles, companies or IDs')
+const queryLabel=computed(()=>props.kind==='sources'?'Search sources':props.kind==='quarantine'?'Search IDs or reasons':'Search titles, occupations or IDs')
 function apply() {
   const query=Object.fromEntries(Object.entries(filters).filter(([key,value])=>value!=='' && !(key==='per_page' && value==='10') && !(key==='direction'&&!filters.sort)))
   router.get(path.value,query,{preserveState:true,preserveScroll:true,replace:true,onStart:()=>busy.value=true,onFinish:()=>busy.value=false})
@@ -39,7 +39,7 @@ function reset() { router.get(path.value, {}, {preserveScroll:true,replace:true}
   <ControlCenter :title="labels[kind]" :description="description[kind]">
     <ScopeNote v-if="kind !== 'sources'">
       <strong>Mode identifies record origin.</strong> Fixture records are synthetic.
-      <template v-if="kind==='explorer'"> Search covers up to 200 postings per source and fixture stream.</template>
+      <template v-if="kind==='explorer'"> Search covers up to 200 privacy-minimized postings per source and stream.</template>
     </ScopeNote>
     <section class="panel" :aria-label="labels[kind]" :aria-busy="busy">
       <form class="toolbar" @submit.prevent="apply">
@@ -65,7 +65,7 @@ function reset() { router.get(path.value, {}, {preserveScroll:true,replace:true}
           <option value="">All modes</option><option value="fixture">Fixture</option><option value="other">Other</option>
         </select></label>
         <template v-if="kind==='explorer'">
-          <label><span class="sr-only">Location</span><input v-model="filters.location" maxlength="120" class="input" name="location" placeholder="Location" /></label>
+          <label><span class="sr-only">City or region</span><input v-model="filters.location" maxlength="120" class="input" name="location" placeholder="City or region" /></label>
           <label><span class="sr-only">Work mode</span><input v-model="filters.work_mode" maxlength="120" class="input" name="work_mode" placeholder="Work mode" /></label>
         </template>
         <label><span class="sr-only">Rows per page</span><select v-model="filters.per_page" class="input" name="per_page">

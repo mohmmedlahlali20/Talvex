@@ -12,14 +12,22 @@ final class Operations
 {
     private const REASONS = [
         'malformed_record', 'missing_title', 'conflicting_title', 'invalid_bronze_contract',
+        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url',
         'checkpoint_saved', 'fixture_open_failed', 'checkpoint_read_failed', 'fixture_discovery_failed',
         'checkpoint_did_not_advance', 'fixture_retrieval_failed', 'posting_lookup_failed', 'bronze_encode_failed',
         'bronze_write_failed', 'page_commit_failed', 'collection_incomplete', 'postings_read_failed',
-        'bronze_read_or_integrity_failed', 'silver_parquet_failed', 'silver_write_failed',
+        'fingerprints_read_failed', 'bronze_read_or_integrity_failed', 'silver_parquet_failed', 'silver_write_failed',
         'quarantine_encode_failed', 'quarantine_write_failed',
     ];
 
-    private const QUARANTINE = ['malformed_record', 'missing_title', 'conflicting_title', 'invalid_bronze_contract'];
+    private const QUARANTINE = [
+        'malformed_record', 'missing_title', 'conflicting_title', 'invalid_bronze_contract',
+        'privacy_violation_prohibited_field', 'privacy_violation_pii', 'privacy_violation_url',
+    ];
+
+    private const PROHIBITED_FIELDS = [
+        'company', 'canonical_url', 'description', 'raw_payload', 'email', 'phone', 'recruiter', 'company_logo',
+    ];
 
     public function overview(): array
     {
@@ -32,6 +40,7 @@ final class Operations
         $bronze = DB::table('ingestion.source_postings')->where('stream', 'like', 'fixture-%')->count();
         $fields = collect($quality['fields']);
         $slots = $fields->sum('eligible');
+        $providers = collect($quality['providers']);
 
         return [
             'registered' => $source->total, 'enabled' => $source->enabled,
@@ -41,6 +50,16 @@ final class Operations
             'terminal_runs' => $terminal->total,
             'completeness' => $slots ? round(100 * $fields->sum('present') / $slots, 1) : null,
             'latest' => $quality['latest'],
+            'privacy' => [
+                'validated' => $quality['minimization']['privacy_validated'],
+                'rejected' => $quality['minimization']['privacy_rejected'],
+                'stripped_fields' => $quality['minimization']['stripped_fields_total'],
+                'pii_redactions' => $quality['minimization']['pii_redactions_total'],
+                'exact_duplicates' => $quality['dedup']['exact_duplicates'],
+                'uncertain_semantic_matches' => $quality['dedup']['uncertain_semantic_matches'],
+                'provider_requests' => (int) $providers->sum('requests'),
+                'browser_ms' => (int) $providers->sum('browser_ms'),
+            ],
             'recent' => $this->runQuery()->orderByDesc('id')->limit(6)->get()->map(RunData::from(...)),
         ];
     }
@@ -129,6 +148,8 @@ final class Operations
                 ->where('stream', $run->stream)->first(['cursor', 'completed', 'updated_at']),
             'errors' => DB::table('ingestion.ingestion_errors as e')->where('run_id', $id)->orderByDesc('id')
                 ->limit(50)->get(['id', 'posting_id', 'reason', 'created_at'])->map($this->sanitize(...)),
+            'providerUsage' => DB::table('ingestion.provider_usage')->where('run_id', $id)
+                ->orderBy('provider')->get(['provider', 'requests_count', 'success_count', 'failure_count', 'budget_blocked_count', 'browser_ms']),
         ];
     }
 
@@ -138,16 +159,19 @@ final class Operations
         $this->filterScope($query, $filters, 'source_code', 'stream');
         if ($search = $filters['q'] ?? null) {
             $query->where(fn (Builder $q) => $q->whereLike('title', self::contains($search))
-                ->orWhereLike('company', self::contains($search))->orWhereLike('posting_id', self::contains($search)));
+                ->orWhereLike('occupation', self::contains($search))->orWhereLike('posting_id', self::contains($search)));
         }
-        foreach (['location', 'work_mode'] as $field) {
-            if ($value = $filters[$field] ?? null) {
-                $query->whereLike($field, self::contains($value));
-            }
+        if ($location = $filters['location'] ?? null) {
+            $query->where(fn (Builder $q) => $q->whereLike('city', self::contains($location))
+                ->orWhereLike('region', self::contains($location))
+                ->orWhereLike('location', self::contains($location)));
+        }
+        if ($workMode = $filters['work_mode'] ?? null) {
+            $query->whereLike('work_mode', self::contains($workMode));
         }
 
         return $this->paginate($query->orderByDesc('collected_at')->orderByDesc('id')->select([
-            'id', 'source_code', 'stream', 'posting_id', 'title', 'company', 'location', 'sector', 'work_mode', 'published_at',
+            'id', 'source_code', 'stream', 'posting_id', 'title', 'occupation', 'city', 'region', 'sector', 'work_mode', 'dedup_status', 'privacy_validated', 'published_at',
         ]), $filters)->through(static function (object $item): object {
             $item->mode = RunData::mode($item->stream);
             unset($item->stream);
@@ -190,6 +214,14 @@ final class Operations
     public function quality(): array
     {
         $totals = array_fill_keys(['total', 'valid', 'invalid', 'duplicates', 'processing_errors'], 0);
+        $minimization = [
+            'stripped_fields_total' => 0,
+            'pii_redactions_total' => 0,
+            'privacy_validated' => 0,
+            'privacy_rejected' => 0,
+            'stripped_by_field' => [],
+        ];
+        $dedup = ['unique' => 0, 'exact_duplicates' => 0, 'uncertain_semantic_matches' => 0];
         $fields = [];
         $items = [];
         $latest = null;
@@ -200,7 +232,25 @@ final class Operations
                 $counts[$name] = RunData::count($metrics, $name);
                 $totals[$name] += $counts[$name] ?? 0;
             }
+            if (isset($metrics['minimization']) && is_array($metrics['minimization'])) {
+                $m = $metrics['minimization'];
+                $minimization['stripped_fields_total'] += (int) ($m['stripped_fields_total'] ?? 0);
+                $minimization['pii_redactions_total'] += (int) ($m['pii_redactions_total'] ?? 0);
+                $minimization['privacy_validated'] += (int) ($m['privacy_validated'] ?? 0);
+                $minimization['privacy_rejected'] += (int) ($m['privacy_rejected'] ?? 0);
+                foreach (($m['stripped_by_field'] ?? []) as $strippedField => $count) {
+                    $minimization['stripped_by_field'][$strippedField] = ($minimization['stripped_by_field'][$strippedField] ?? 0) + (int) $count;
+                }
+            }
+            if (isset($metrics['dedup']) && is_array($metrics['dedup'])) {
+                foreach (array_keys($dedup) as $k) {
+                    $dedup[$k] += (int) ($metrics['dedup'][$k] ?? 0);
+                }
+            }
             foreach (($metrics['field_completeness'] ?? []) as $name => $present) {
+                if (in_array($name, self::PROHIBITED_FIELDS, true)) {
+                    continue;
+                }
                 $field = $fields[$name] ?? ['field' => $name, 'present' => 0, 'eligible' => 0, 'state_eligible' => 0, 'missing' => null, 'conflicting' => null];
                 $field['present'] += (int) $present;
                 $field['eligible'] += $counts['valid'] ?? 0;
@@ -220,6 +270,7 @@ final class Operations
             $latest = max($latest, $row->finished_at);
         }
         ksort($fields);
+        ksort($minimization['stripped_by_field']);
 
         $recentErrors = DB::table('ingestion.ingestion_errors as e')
             ->join('ingestion.ingestion_runs as r', 'r.id', '=', 'e.run_id')
@@ -228,7 +279,28 @@ final class Operations
             ->get(['e.id', 'e.run_id', 'r.source_code', 'e.reason', 'e.created_at'])
             ->map($this->sanitize(...));
 
-        return ['totals' => $totals, 'fields' => array_values($fields), 'sources' => $items, 'latest' => $latest, 'recentErrors' => $recentErrors];
+        return [
+            'totals' => $totals,
+            'minimization' => $minimization,
+            'dedup' => $dedup,
+            'providers' => $this->providerUsage(),
+            'fields' => array_values($fields),
+            'sources' => $items,
+            'latest' => $latest,
+            'recentErrors' => $recentErrors,
+        ];
+    }
+
+    public function providerUsage(): array
+    {
+        return DB::table('ingestion.provider_usage')
+            ->groupBy('provider')
+            ->orderBy('provider')
+            ->selectRaw('provider, sum(requests_count)::int as requests, sum(success_count)::int as succeeded,
+                sum(failure_count)::int as failed, sum(budget_blocked_count)::int as budget_blocked,
+                sum(browser_ms)::bigint as browser_ms, max(recorded_at) as last_used')
+            ->get()
+            ->all();
     }
 
     public function storage(): array
@@ -243,9 +315,9 @@ final class Operations
         $quarantine = $this->runQuery()->where('status', 'completed')->distinct()->count('quarantine_key');
 
         return [
-            ['layer' => 'Bronze', 'bucket' => 'market-bronze', 'objects' => $bronze->objects, 'bytes' => null, 'activity' => $bronze->activity, 'scope' => 'Indexed raw objects'],
-            ['layer' => 'Silver', 'bucket' => 'market-silver', 'objects' => $silver->objects + $quarantine, 'bytes' => $silver->bytes, 'activity' => $silver->activity, 'scope' => 'Published Parquet and quarantine objects. Size covers Parquet.'],
-            ['layer' => 'Gold', 'bucket' => 'market-gold', 'objects' => null, 'bytes' => null, 'activity' => null, 'scope' => 'No object inventory available'],
+            ['layer' => 'Bronze', 'bucket' => 'market-bronze', 'objects' => $bronze->objects, 'bytes' => null, 'activity' => $bronze->activity, 'scope' => 'Sanitized extraction inputs only (raw payloads discarded)'],
+            ['layer' => 'Silver', 'bucket' => 'market-silver', 'objects' => $silver->objects + $quarantine, 'bytes' => $silver->bytes, 'activity' => $silver->activity, 'scope' => 'Authoritative privacy-validated Parquet and quarantine objects. Size covers Parquet.'],
+            ['layer' => 'Gold', 'bucket' => 'market-gold', 'objects' => null, 'bytes' => null, 'activity' => null, 'scope' => 'Aggregated intelligence only (no individual records)'],
         ];
     }
 

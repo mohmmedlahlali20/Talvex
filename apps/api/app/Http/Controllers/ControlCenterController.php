@@ -70,7 +70,10 @@ final class ControlCenterController
     public function health(SystemStatus $status): Response
     {
         return Inertia::render('admin/Observability', [
-            'kind' => 'health', 'checks' => $status->checks(), 'execution' => $this->operations->latestExecution(),
+            'kind' => 'health',
+            'checks' => $status->checks(),
+            'execution' => $this->operations->latestExecution(),
+            'providers' => $this->operations->providerUsage(),
         ]);
     }
 

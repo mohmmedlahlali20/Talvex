@@ -36,9 +36,9 @@ export const columns: Record<Kind, Column[]> = {
   ],
   explorer: [
     {key:'title',label:'Posting',href:'/admin/explorer/:id'},
-    {key:'company',label:'Company'}, {key:'source_code',label:'Source',type:'mono',href:'/admin/sources/:value'},
-    {key:'mode',label:'Mode'}, {key:'location',label:'Location'}, {key:'sector',label:'Sector'},
-    {key:'work_mode',label:'Work mode'}, {key:'published_at',label:'Published',type:'date'},
+    {key:'occupation',label:'Occupation'}, {key:'source_code',label:'Source',type:'mono',href:'/admin/sources/:value'},
+    {key:'mode',label:'Mode'}, {key:'city',label:'City'}, {key:'region',label:'Region'}, {key:'sector',label:'Sector'},
+    {key:'dedup_status',label:'Dedup'}, {key:'published_at',label:'Published',type:'date'},
   ],
   quarantine: [
     {key:'posting_id',label:'Record ID',type:'mono',href:'/admin/quarantine/:id'},

@@ -1,0 +1,298 @@
+package application
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/duckdb"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/objectstorage"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/postgres"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/sources"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/domain"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/ports"
+)
+
+const stream = "fixture-v1"
+
+type ingestionOptions struct {
+	source                     string
+	workers, retries, maxPages int
+	timeout                    time.Duration
+}
+
+type metrics struct {
+	Total            int            `json:"total"`
+	Valid            int            `json:"valid"`
+	Invalid          int            `json:"invalid"`
+	Duplicates       int            `json:"duplicates"`
+	ProcessingErrors int            `json:"processing_errors"`
+	Complete         map[string]int `json:"field_completeness"`
+}
+
+type result struct {
+	metrics              metrics
+	artifact, quarantine string
+	issues               []postgres.Issue
+}
+
+func runFixtures(ctx context.Context, name string, cfg config, options ingestionOptions, logger *slog.Logger) int {
+	objects, err := objectstorage.Open(ctx, cfg.storage)
+	if err != nil {
+		logger.Error("storage_configuration_failed")
+		return 1
+	}
+	phase := "collect"
+	if name == "processor" {
+		phase = "process"
+	}
+
+	jobs := make(chan string, 12)
+	for i := 1; i <= 12; i++ {
+		code := fmt.Sprintf("SRC-%02d", i)
+		if options.source == "all" || options.source == code {
+			jobs <- code
+		}
+	}
+	close(jobs)
+	if len(jobs) == 0 {
+		logger.Error("invalid_fixture_source")
+		return 2
+	}
+	outcomes := make(chan error, 12)
+	var workers sync.WaitGroup
+	for range min(options.workers, len(jobs)) {
+		workers.Go(func() {
+			for code := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				jobLogger := logger.With("source", code, "phase", phase)
+				err := runSource(ctx, cfg, options, objects, phase, code, jobLogger)
+				if err != nil {
+					jobLogger.Error("fixture_run_failed", "reason", err.Error())
+				}
+				outcomes <- err
+			}
+		})
+	}
+	workers.Wait()
+	close(outcomes)
+	exitCode := 0
+	for err := range outcomes {
+		if err != nil {
+			exitCode = 1
+		}
+	}
+	if ctx.Err() != nil {
+		return 1
+	}
+	return exitCode
+}
+
+var errPaused = errors.New("checkpoint_saved")
+
+func runSource(parent context.Context, cfg config, options ingestionOptions, objects *objectstorage.Objects, phase, source string, logger *slog.Logger) error {
+	ctx, cancel := context.WithTimeout(parent, options.timeout)
+	defer cancel()
+	run, err := postgres.BeginRun(ctx, cfg.databaseURL, source, stream, phase)
+	if err != nil {
+		return errors.New("run_start_failed_or_source_busy")
+	}
+	out := result{}
+	status := "completed"
+	if phase == "collect" {
+		adapter, openErr := sources.NewFixture(source)
+		if openErr != nil {
+			err = errors.New("fixture_open_failed")
+		} else {
+			err = collect(ctx, run, objects, adapter, source, options, &out)
+		}
+	} else {
+		err = process(ctx, run, objects, source, options, &out)
+	}
+	if err != nil {
+		status = "failed"
+		if errors.Is(err, errPaused) || ctx.Err() != nil {
+			status = "interrupted"
+		}
+		if !errors.Is(err, errPaused) {
+			out.metrics.ProcessingErrors++
+		}
+		out.issues = append(out.issues, postgres.Issue{Reason: err.Error()})
+	}
+	finishCtx, stop := context.WithTimeout(context.WithoutCancel(parent), 5*time.Second)
+	defer stop()
+	defer run.Close(finishCtx)
+	if finishErr := run.Finish(finishCtx, status, out.metrics, out.artifact, out.quarantine, out.issues); finishErr != nil {
+		return errors.New("run_finalize_failed")
+	}
+	logger.Info("fixture run recorded", "status", status, "metrics", out.metrics, "artifact", out.artifact, "quarantine", out.quarantine)
+	if errors.Is(err, errPaused) {
+		return nil
+	}
+	return err
+}
+
+func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Objects, adapter ports.SourceAdapter, source string, opts ingestionOptions, out *result) error {
+	cp, err := run.Checkpoint(ctx)
+	if err != nil {
+		return errors.New("checkpoint_read_failed")
+	}
+	for pageCount := 0; !cp.Done; pageCount++ {
+		if opts.maxPages > 0 && pageCount == opts.maxPages {
+			return errPaused
+		}
+		var page ports.Page
+		if err := retry(ctx, opts.retries, func() error {
+			var err error
+			page, err = adapter.Discover(ctx, cp.Cursor)
+			return err
+		}); err != nil {
+			return errors.New("fixture_discovery_failed")
+		}
+		if !page.Done && page.NextCheckpoint == cp.Cursor {
+			return errors.New("checkpoint_did_not_advance")
+		}
+		var postings []postgres.Posting
+		seen := make(map[string]bool)
+		current := out.metrics
+		for _, ref := range page.References {
+			var payload []byte
+			if err := retry(ctx, opts.retries, func() error {
+				var err error
+				payload, err = adapter.Retrieve(ctx, ref)
+				return err
+			}); err != nil {
+				return errors.New("fixture_retrieval_failed")
+			}
+			raw := adapter.Parse(ref, payload)
+			exists, err := run.Exists(ctx, raw.ID)
+			if err != nil {
+				return errors.New("posting_lookup_failed")
+			}
+			current.Total++
+			if exists || seen[raw.ID] {
+				current.Duplicates++
+				cp.Duplicates++
+				continue
+			}
+			seen[raw.ID] = true
+			data, err := json.Marshal(raw)
+			if err != nil {
+				return errors.New("bronze_encode_failed")
+			}
+			hash := domain.Hash(data)
+			key := "v1/" + stream + "/" + source + "/" + hash + ".json"
+			if err := retry(ctx, opts.retries, func() error {
+				return objects.Put(ctx, "market-bronze", key, "application/json", data)
+			}); err != nil {
+				return errors.New("bronze_write_failed")
+			}
+			postings = append(postings, postgres.Posting{ID: raw.ID, Key: key, Hash: hash})
+		}
+		cp.Cursor, cp.Done = page.NextCheckpoint, page.Done
+		if err := run.CommitPage(ctx, cp, postings, current); err != nil {
+			return errors.New("page_commit_failed")
+		}
+		out.metrics = current
+	}
+	return nil
+}
+
+func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Objects, source string, opts ingestionOptions, out *result) error {
+	cp, err := run.Checkpoint(ctx)
+	if err != nil {
+		return errors.New("checkpoint_read_failed")
+	}
+	if !cp.Done {
+		return errors.New("collection_incomplete")
+	}
+	postings, err := run.Postings(ctx)
+	if err != nil {
+		return errors.New("postings_read_failed")
+	}
+	out.metrics = metrics{Total: len(postings) + cp.Duplicates, Duplicates: cp.Duplicates, Complete: make(map[string]int)}
+	jobs := make([]domain.NormalizedJobPosting, 0, len(postings))
+	for _, posting := range postings {
+		var data []byte
+		if err := retry(ctx, opts.retries, func() error {
+			var readErr error
+			data, readErr = objects.Get(ctx, "market-bronze", posting.Key, posting.Hash)
+			return readErr
+		}); err != nil {
+			return errors.New("bronze_read_or_integrity_failed")
+		}
+		raw, err := domain.DecodeRaw(data)
+		if err != nil || raw.ID != posting.ID || raw.Source != source {
+			out.reject(posting.ID, "invalid_bronze_contract")
+			continue
+		}
+		job, err := domain.Normalize(raw, posting.CollectedAt)
+		if err != nil {
+			out.reject(posting.ID, err.Error())
+			continue
+		}
+		jobs = append(jobs, job)
+		out.metrics.Valid++
+		for field, provenance := range job.Provenance {
+			out.metrics.Complete[field] += 0
+			if provenance.State == domain.Observed || provenance.State == domain.Inferred {
+				out.metrics.Complete[field]++
+			}
+		}
+	}
+	parquet, err := duckdb.WriteSilver(ctx, jobs)
+	if err != nil {
+		return errors.New("silver_parquet_failed")
+	}
+	silverKey := "v1/" + stream + "/" + source + "/" + domain.Hash(parquet) + ".parquet"
+	if err := retry(ctx, opts.retries, func() error {
+		return objects.Put(ctx, "market-silver", silverKey, "application/vnd.apache.parquet", parquet)
+	}); err != nil {
+		return errors.New("silver_write_failed")
+	}
+	if len(out.issues) > 0 {
+		quarantine, err := json.Marshal(out.issues)
+		if err != nil {
+			return errors.New("quarantine_encode_failed")
+		}
+		key := "v1/quarantine/" + stream + "/" + source + "/" + domain.Hash(quarantine) + ".json"
+		if err := retry(ctx, opts.retries, func() error {
+			return objects.Put(ctx, "market-silver", key, "application/json", quarantine)
+		}); err != nil {
+			return errors.New("quarantine_write_failed")
+		}
+		out.quarantine = key
+	}
+	out.artifact = silverKey
+	return nil
+}
+
+func (out *result) reject(id, reason string) {
+	out.metrics.Invalid++
+	out.issues = append(out.issues, postgres.Issue{ID: id, Reason: reason})
+}
+
+func retry(ctx context.Context, retries int, operation func() error) error {
+	for attempt := 0; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		err := operation()
+		if err == nil || attempt == retries {
+			return err
+		}
+		timer := time.NewTimer(time.Duration(1<<attempt) * 100 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+}

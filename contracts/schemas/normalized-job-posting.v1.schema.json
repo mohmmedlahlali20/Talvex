@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NormalizedJobPosting v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "id",
+    "canonical_url",
+    "title",
+    "company",
+    "location",
+    "occupation",
+    "sector",
+    "contract_type",
+    "work_mode",
+    "experience",
+    "education",
+    "skills",
+    "languages",
+    "salary",
+    "published_at",
+    "collected_at",
+    "provenance"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^SRC-(0[1-9]|1[0-2])$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canonical_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "occupation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sector": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contract_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "work_mode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "experience": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "education": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "skills": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "languages": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "salary": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max",
+        "currency",
+        "period",
+        "basis"
+      ],
+      "properties": {
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "currency": {
+          "enum": [
+            "MAD",
+            null
+          ]
+        },
+        "period": {
+          "enum": [
+            "month",
+            "year",
+            "hour",
+            null
+          ]
+        },
+        "basis": {
+          "enum": [
+            "gross",
+            "net",
+            null
+          ]
+        }
+      }
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "source"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "observed",
+              "inferred",
+              "missing",
+              "ambiguous",
+              "conflicting"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "input": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

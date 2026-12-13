@@ -1,0 +1,142 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type Posting struct {
+	ID, Key, Hash string
+	CollectedAt   time.Time
+}
+
+type Checkpoint struct {
+	Cursor     string
+	Done       bool
+	Duplicates int
+}
+
+type Run struct {
+	conn           *pgx.Conn
+	id             int64
+	source, stream string
+}
+
+func BeginRun(ctx context.Context, dsn, source, stream, phase string) (*Run, error) {
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return nil, err
+	}
+	run := &Run{conn: conn, source: source, stream: stream}
+	if err := run.begin(ctx, phase); err != nil {
+		closeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = conn.Close(closeCtx)
+		return nil, err
+	}
+	return run, nil
+}
+
+func (r *Run) begin(ctx context.Context, phase string) error {
+	var locked bool
+	if err := r.conn.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended($1,0))", r.source+"/"+r.stream).Scan(&locked); err != nil {
+		return err
+	}
+	if !locked {
+		return errors.New("source_already_running")
+	}
+	tx, err := r.conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `UPDATE ingestion.ingestion_runs SET status='interrupted', finished_at=now()
+		WHERE source_code=$1 AND stream=$2 AND status='running'`, r.source, r.stream); err != nil {
+		return err
+	}
+	if err := tx.QueryRow(ctx, `INSERT INTO ingestion.ingestion_runs(source_code,stream,phase,status)
+		VALUES ($1,$2,$3,'running') RETURNING id`, r.source, r.stream, phase).Scan(&r.id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (r *Run) Close(ctx context.Context) error { return r.conn.Close(ctx) }
+
+func (r *Run) Checkpoint(ctx context.Context) (Checkpoint, error) {
+	var cp Checkpoint
+	err := r.conn.QueryRow(ctx, `SELECT cursor,completed,duplicate_count FROM ingestion.source_checkpoints
+		WHERE source_code=$1 AND stream=$2`, r.source, r.stream).Scan(&cp.Cursor, &cp.Done, &cp.Duplicates)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return cp, err
+}
+
+func (r *Run) Exists(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := r.conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM ingestion.source_postings
+		WHERE source_code=$1 AND stream=$2 AND posting_id=$3)`, r.source, r.stream, id).Scan(&exists)
+	return exists, err
+}
+
+func (r *Run) CommitPage(ctx context.Context, cp Checkpoint, postings []Posting, metrics any) error {
+	tx, err := r.conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, posting := range postings {
+		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.source_postings(source_code,stream,posting_id,bronze_key,content_hash)
+			VALUES ($1,$2,$3,$4,$5)`, r.source, r.stream, posting.ID, posting.Key, posting.Hash); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO ingestion.source_checkpoints(source_code,stream,cursor,completed,duplicate_count)
+		VALUES ($1,$2,$3,$4,$5) ON CONFLICT (source_code,stream) DO UPDATE SET
+		cursor=excluded.cursor,completed=excluded.completed,duplicate_count=excluded.duplicate_count,updated_at=now()`,
+		r.source, r.stream, cp.Cursor, cp.Done, cp.Duplicates); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "UPDATE ingestion.ingestion_runs SET metrics=$2 WHERE id=$1", r.id, metrics); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (r *Run) Postings(ctx context.Context) ([]Posting, error) {
+	rows, err := r.conn.Query(ctx, `SELECT posting_id,bronze_key,content_hash,collected_at FROM ingestion.source_postings
+		WHERE source_code=$1 AND stream=$2 ORDER BY posting_id`, r.source, r.stream)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Posting])
+}
+
+type Issue struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
+}
+
+func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, quarantine string, issues []Issue) error {
+	tx, err := r.conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, issue := range issues {
+		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.ingestion_errors(run_id,posting_id,reason)
+			VALUES ($1,NULLIF($2,''),$3)`, r.id, issue.ID, issue.Reason); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE ingestion.ingestion_runs SET status=$2,finished_at=now(),
+		metrics=COALESCE($3,metrics),artifact_key=NULLIF($4,''),quarantine_key=NULLIF($5,'') WHERE id=$1`,
+		r.id, status, metrics, artifact, quarantine); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

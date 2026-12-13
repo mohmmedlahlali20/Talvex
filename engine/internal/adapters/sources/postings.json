@@ -1,0 +1,238 @@
+{
+  "SRC-01": [
+    {
+      "id": "fixture-1",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-01/1",
+      "fields": {
+        "title": "Analyste  de données",
+        "location": "Casablanca",
+        "sector": "Technologie",
+        "company": "Entreprise fictive 1",
+        "salary": "10 000 - 14 000 MAD / mois brut",
+        "published_at": "2026-11-20",
+        "languages": [
+          "fr"
+        ],
+        "skills": [
+          "SQL",
+          " DuckDB "
+        ],
+        "contract_type": "CDI",
+        "work_mode": "hybride",
+        "occupation": "Data analyst",
+        "experience": "3 ans",
+        "education": "Bac+5"
+      }
+    },
+    {
+      "id": "bad-title",
+      "fields": {
+        "location": "Fès"
+      }
+    },
+    {
+      "id": "fixture-1",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-01/1",
+      "fields": {
+        "title": "Duplicate row"
+      }
+    },
+    {
+      "id": "bad-shape",
+      "fields": {
+        "title": 42
+      }
+    },
+    42
+  ],
+  "SRC-02": [
+    {
+      "id": "fixture-2",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-02/2",
+      "fields": {
+        "title": "مهندس صيانة",
+        "location": [
+          "طنجة",
+          "Rabat"
+        ],
+        "sector": "الصناعة",
+        "company": "Entreprise fictive 2",
+        "salary": "8500 DH / mois",
+        "published_at": "22/11/2026",
+        "languages": [
+          "ar"
+        ]
+      }
+    }
+  ],
+  "SRC-03": [
+    {
+      "id": "fixture-3",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-03/3",
+      "fields": {
+        "title": "Logistics coordinator",
+        "location": "Agadir",
+        "sector": "Logistics",
+        "company": "Entreprise fictive 3",
+        "salary": "MAD 72000 - 96000 / year gross",
+        "published_at": "2026-11-23",
+        "languages": [
+          "en"
+        ]
+      }
+    }
+  ],
+  "SRC-04": [
+    {
+      "id": "fixture-4",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-04/4",
+      "fields": {
+        "title": "Infirmière",
+        "location": "Rabat",
+        "sector": "Santé",
+        "company": null,
+        "salary": null,
+        "published_at": null,
+        "languages": [
+          "fr"
+        ]
+      }
+    }
+  ],
+  "SRC-05": [
+    {
+      "id": "fixture-5",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-05/5",
+      "fields": {
+        "title": "Technicien solaire",
+        "location": "Ouarzazate",
+        "sector": "Énergie",
+        "company": "Entreprise fictive 5",
+        "salary": "6.500,50 MAD / mois net",
+        "published_at": "2026-11-25",
+        "languages": [
+          "fr"
+        ]
+      }
+    }
+  ],
+  "SRC-06": [
+    {
+      "id": "fixture-6",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-06/6",
+      "fields": {
+        "title": "Customer support specialist",
+        "location": "Marrakech",
+        "sector": "Services",
+        "company": "Entreprise fictive 6",
+        "salary": "competitive",
+        "published_at": "2026-11-26",
+        "languages": [
+          "en"
+        ]
+      }
+    }
+  ],
+  "SRC-07": [
+    {
+      "id": "fixture-7",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-07/7",
+      "fields": {
+        "title": "أخصائي تسويق",
+        "location": "فاس",
+        "sector": "التسويق",
+        "company": "Entreprise fictive 7",
+        "salary": null,
+        "published_at": "2026-11-27",
+        "languages": [
+          "ar"
+        ]
+      }
+    }
+  ],
+  "SRC-08": [
+    {
+      "id": "fixture-8",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-08/8",
+      "fields": {
+        "title": "Responsable achats",
+        "location": "Meknès",
+        "sector": "Agroalimentaire",
+        "company": "Entreprise fictive 8",
+        "salary": "9000 MAD / mois",
+        "published_at": "2026-11-28",
+        "languages": [
+          "fr"
+        ]
+      }
+    }
+  ],
+  "SRC-09": [
+    {
+      "id": "fixture-9",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-09/9",
+      "fields": {
+        "title": "Conducteur de travaux",
+        "location": "Kénitra",
+        "sector": "Construction",
+        "company": "Entreprise fictive 9",
+        "salary": null,
+        "published_at": "2026-11-29",
+        "languages": [
+          "fr"
+        ]
+      }
+    }
+  ],
+  "SRC-10": [
+    {
+      "id": "fixture-10",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-10/10",
+      "fields": {
+        "title": "Financial controller",
+        "location": "Casablanca",
+        "sector": "Finance",
+        "company": "Entreprise fictive 10",
+        "salary": "15000 MAD / month",
+        "published_at": "2026-11-30",
+        "languages": [
+          "en"
+        ]
+      }
+    }
+  ],
+  "SRC-11": [
+    {
+      "id": "fixture-11",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-11/11",
+      "fields": {
+        "title": "Stagiaire qualité",
+        "location": "Safi",
+        "sector": "Industrie",
+        "company": "Entreprise fictive 11",
+        "salary": null,
+        "published_at": null,
+        "languages": [
+          "fr"
+        ]
+      }
+    }
+  ],
+  "SRC-12": [
+    {
+      "id": "fixture-12",
+      "canonical_url": "https://talvex-fixtures.invalid/SRC-12/12",
+      "fields": {
+        "title": "مطور برمجيات",
+        "location": "وجدة",
+        "sector": "التكنولوجيا",
+        "company": "Entreprise fictive 12",
+        "salary": "12000 MAD / mois",
+        "published_at": "2026-12-01",
+        "languages": [
+          "ar"
+        ]
+      }
+    }
+  ]
+}

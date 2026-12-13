@@ -40,6 +40,7 @@ type FetchResponse struct {
 	DurationMS  int64
 	BrowserMS   int64
 	FetchedAt   time.Time
+	Headers     map[string]string
 }
 
 type UsageSnapshot struct {

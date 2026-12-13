@@ -112,6 +112,7 @@ func fetchDirect(ctx context.Context, name string, client *http.Client, guard *G
 			Body:        body,
 			DurationMS:  elapsed,
 			FetchedAt:   time.Now().UTC(),
+			Headers:     map[string]string{"X-Talvex-Next-Page": resp.Header.Get("X-Talvex-Next-Page")},
 		}, nil
 	})
 }

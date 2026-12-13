@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/acquisition"
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/duckdb"
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/objectstorage"
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/adapters/postgres"
@@ -128,7 +130,26 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 	out := result{}
 	status := "completed"
 	if phase == "collect" {
-		adapter, openErr := sources.NewFixture(source)
+		var adapter ports.SourceAdapter
+		var openErr error
+		if cfg.mode == "live" && cfg.sources[source] != "" {
+			parser, ok := acquisition.AdapterFor(source)
+			if !ok {
+				openErr = errors.New("source_adapter_unavailable")
+			} else {
+				acq := acquisition.LoadConfigFromEnv()
+				policy := ports.SourcePolicy{SourceCode: source, Enabled: os.Getenv("TALVEX_SOURCE_"+source+"_APPROVED") == "1", AssessmentStatus: os.Getenv("TALVEX_SOURCE_" + source + "_STATUS")}
+				provider := ports.AcquisitionProvider(acquisition.NewDirectHTTPProvider(acq.HTTP, nil))
+				if source == "SRC-08" {
+					provider = acquisition.NewRSSProvider(acq.RSS, nil)
+				}
+				adapter, openErr = acquisition.NewNetworkAdapter(provider, parser, policy, cfg.sources[source])
+			}
+		} else if cfg.mode == "fixture" || cfg.mode == "" {
+			adapter, openErr = sources.NewFixture(source)
+		} else {
+			openErr = errors.New("live_source_endpoint_missing")
+		}
 		if openErr != nil {
 			err = errors.New("fixture_open_failed")
 		} else {

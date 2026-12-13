@@ -11,15 +11,22 @@ import (
 type config struct {
 	databaseURL string
 	storage     objectstorage.Config
+	mode        string
+	sources     map[string]string
 }
 
 func loadConfig() (config, error) {
 	cfg := config{
 		databaseURL: os.Getenv("DATABASE_URL"),
+		mode:        os.Getenv("TALVEX_ACQUISITION_MODE"),
+		sources:     map[string]string{},
 		storage: objectstorage.Config{
 			Endpoint: os.Getenv("S3_ENDPOINT"),
 			Region:   os.Getenv("AWS_REGION"),
 		},
+	}
+	for _, code := range []string{"SRC-02", "SRC-08", "SRC-09", "SRC-10", "SRC-11"} {
+		cfg.sources[code] = os.Getenv("TALVEX_SOURCE_" + code + "_URL")
 	}
 	database, err := url.Parse(cfg.databaseURL)
 	if err != nil || database.Hostname() == "" || database.Path == "" ||

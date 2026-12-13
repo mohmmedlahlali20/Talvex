@@ -26,3 +26,15 @@ export type Quality = {
   latest: string | null; recentErrors: GridRow[]
 }
 export type SourceOption = {code: string; name: string}
+
+export type SourceAudit = {
+  status: 'APPROVED' | 'REVIEW_REQUIRED' | 'RESTRICTED' | 'PARTNERSHIP_REQUIRED' | 'UNAVAILABLE'
+  method: string
+  assessed_on: string
+  details: {
+    coverage: string; structure: string; policy: string; formats: string; cost: string
+    blockers: string[]
+    fields: Record<string, 'structured' | 'extraction' | 'inference' | null>
+    evidence: {label: string; url: string}[]
+  }
+}

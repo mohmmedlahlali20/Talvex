@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use Database\Seeders\SourceAssessmentSeeder;
 use Database\Seeders\SourceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ final class ControlCenterTest extends TestCase
         config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         config(['talvex.minio_health_url' => 'http://minio.test/minio/health/live']);
         Http::fake(['http://minio.test/*' => Http::response()]);
-        $this->seed(SourceSeeder::class);
+        $this->seed([SourceSeeder::class, SourceAssessmentSeeder::class]);
     }
 
     public function test_guest_routes_and_session_login_logout(): void
@@ -79,10 +80,30 @@ final class ControlCenterTest extends TestCase
         $this->get('/admin/sources?page=2')->assertInertia(fn (Page $page) => $page->component('admin/Listing')
             ->where('rows.total', 12)->where('rows.current_page', 2)->has('rows.data', 2));
         $this->get('/admin/sources?q=emploi&priority=P0&status=disabled')->assertInertia(fn (Page $page) => $page
-            ->where('rows.total', 2)->where('rows.data.0.access', 'Permission required'));
+            ->where('rows.total', 2)->where('rows.data.0.access', 'RESTRICTED')
+            ->where('rows.data.0.acquisition', 'Partnership or licensed feed')
+            ->where('rows.data.0.readiness', 'Blocked'));
         $this->get('/admin/sources?q=%25')->assertInertia(fn (Page $page) => $page->where('rows.total', 0));
         $this->get('/admin/sources/SRC-01')->assertInertia(fn (Page $page) => $page->component('admin/Detail')
-            ->where('access', 'Permission required')->where('source.enabled', false));
+            ->where('assessment.status', 'RESTRICTED')->where('source.enabled', false));
+    }
+
+    public function test_audit_snapshot_is_complete_idempotent_and_visible(): void
+    {
+        $this->actingAs($this->admin());
+        $this->seed(SourceAssessmentSeeder::class);
+
+        $this->assertDatabaseCount('ingestion.sources', 12);
+        $this->assertDatabaseCount('ingestion.source_assessments', 12);
+        $this->assertSame(0, DB::table('ingestion.sources')->where('enabled', true)->count());
+        $this->assertSame(0, DB::table('ingestion.source_assessments')->where('status', 'APPROVED')->count());
+
+        $this->get('/admin/sources/SRC-08')->assertInertia(fn (Page $page) => $page
+            ->where('assessment.status', 'REVIEW_REQUIRED')->where('assessment.method', 'RSS or XML feed')
+            ->where('assessment.assessed_on', '2026-12-13')
+            ->where('assessment.details.fields.published', 'structured')
+            ->has('assessment.details.fields', 17)->has('assessment.details.evidence', 5)
+            ->has('assessment.details.blockers', 1));
     }
 
     public function test_run_details_quarantine_and_storage_are_read_only_and_sanitized(): void

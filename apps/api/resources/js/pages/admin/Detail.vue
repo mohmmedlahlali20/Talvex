@@ -5,10 +5,11 @@ import ControlCenter from '@/layouts/ControlCenter.vue'
 import DataTable from '@/components/data-table/DataTable.vue'
 import Definitions from '@/components/shared/Definitions.vue'
 import ScopeNote from '@/components/shared/ScopeNote.vue'
+import SourceAssessment from '@/components/shared/SourceAssessment.vue'
 import Status from '@/components/shared/Status.vue'
 import {labels,recentColumns} from '@/lib/tables'
 import {count,duration,formatDate,human} from '@/lib/utils'
-import type { GridRow, Kind, Run } from '@/types/control'
+import type { GridRow, Kind, Run, SourceAudit } from '@/types/control'
 
 type Evidence = {state:string;source:string;input?:string[]}
 type Posting = {
@@ -19,7 +20,7 @@ type Posting = {
     provenance:Record<string,Evidence>}
 }
 const props=defineProps<{
-  kind:Kind; source?:{code:string;name:string;priority:string;enabled:boolean};access?:string;records?:number;history?:Run[];
+  kind:Kind; source?:{code:string;name:string;priority:string;enabled:boolean};assessment?:SourceAudit|null;records?:number;history?:Run[];
   quality?:GridRow|null;run?:Run; checkpoint?:{cursor:string;completed:boolean;updated_at:string}|null;errors?:GridRow[];
   posting?:Posting; item?:{id:number;posting_id:string|null;source_code:string;reason:string;created_at:string;run_id:number;mode:string}
 }>()
@@ -43,16 +44,7 @@ const salary=computed(()=>{
           <Definitions :items="[{label:'Source ID',value:source.code,mono:true},{label:'Priority',value:source.priority},{label:'Bronze records',value:count(records)},
             {label:'Latest fixture Silver',value:count(quality?.valid as number|undefined)},{label:'Latest fixture rejected',value:count(quality?.invalid as number|undefined)}]" />
         </section>
-        <section class="panel">
-          <header class="panel-heading"><h2>Access assessment</h2><Status :value="access ?? 'Unknown'" /></header>
-          <div class="panel-body">
-            <template v-if="source.code==='SRC-01'">
-              <p>Emploi.ma restricts automated and commercial extraction. A written agreement and an approved interface or feed are required before live collection.</p>
-              <a class="link inline-block mt-2" href="https://www.emploi.ma/conditions-generales-utilisation" rel="noreferrer">Review Emploi.ma terms</a>
-            </template>
-            <p v-else>Collection permissions have not been recorded for this source.</p>
-          </div>
-        </section>
+        <SourceAssessment :assessment="assessment ?? null" />
         <section class="panel">
           <header class="panel-heading"><h2>Recent ingestion history</h2><Link :href="`/admin/runs?source=${source.code}`" class="link">All source runs</Link></header>
           <DataTable label="Source ingestion history" :rows="history ?? []" :columns="recentColumns" empty="This source has no recorded runs." />

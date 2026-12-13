@@ -60,11 +60,14 @@ final class Operations
             ->where('e.reason', '!=', 'checkpoint_saved')
             ->selectRaw('r.source_code, count(*) as errors')->groupBy('r.source_code');
         $query = DB::table('ingestion.sources as s')
+            ->leftJoin('ingestion.source_assessments as a', 'a.source_code', '=', 's.code')
             ->leftJoinSub($latest, 'r', 'r.source_code', '=', 's.code')
             ->leftJoinSub($records, 'p', 'p.source_code', '=', 's.code')
             ->leftJoinSub($errors, 'e', 'e.source_code', '=', 's.code')
             ->selectRaw('s.code, s.name, s.priority, s.enabled, r.id as latest_run, r.status as latest_status,
-                r.started_at as activity, coalesce(p.records, 0) as records, coalesce(e.errors, 0) as errors');
+                r.started_at as activity, coalesce(p.records, 0) as records, coalesce(e.errors, 0) as errors,
+                a.status as access, a.method as acquisition, a.assessed_on')
+            ->selectRaw("case when a.status = 'APPROVED' then 'Verified' when a.status is null then 'Unknown' else 'Blocked' end as readiness");
 
         if ($search = $filters['q'] ?? null) {
             $query->where(fn (Builder $q) => $q->whereLike('s.name', self::contains($search))
@@ -80,11 +83,7 @@ final class Operations
         $order = ['code' => 's.code', 'name' => 's.name', 'priority' => 's.priority', 'records' => 'records', 'activity' => 'activity', 'status' => 's.enabled'];
         $query->orderBy($order[$filters['sort'] ?? 'code'], $filters['direction'] ?? 'asc')->orderBy('s.code');
 
-        return $this->paginate($query, $filters)->through(function (object $row): object {
-            $row->access = self::access($row->code);
-
-            return $row;
-        });
+        return $this->paginate($query, $filters);
     }
 
     public function source(string $code): array
@@ -92,9 +91,14 @@ final class Operations
         $source = DB::table('ingestion.sources')->where('code', $code)->first();
         abort_if($source === null, 404);
 
+        $assessment = DB::table('ingestion.source_assessments')->where('source_code', $code)->first();
+        if ($assessment) {
+            $assessment->details = json_decode($assessment->details, true, flags: JSON_THROW_ON_ERROR);
+        }
+
         return [
             'source' => $source,
-            'access' => self::access($code),
+            'assessment' => $assessment,
             'records' => DB::table('ingestion.source_postings')->where('source_code', $code)->count(),
             'history' => $this->runQuery()->where('source_code', $code)->orderByDesc('id')->limit(15)->get()->map(RunData::from(...)),
             'quality' => collect($this->quality()['sources'])->firstWhere('source', $code),
@@ -297,11 +301,6 @@ final class Operations
         }
 
         return $record;
-    }
-
-    private static function access(string $source): string
-    {
-        return $source === 'SRC-01' ? 'Permission required' : 'Not assessed';
     }
 
     private static function contains(string $value): string

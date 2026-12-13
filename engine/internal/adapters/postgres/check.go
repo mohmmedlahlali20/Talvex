@@ -14,7 +14,7 @@ func SourceEligible(ctx context.Context, databaseURL, source string) (bool, erro
 	defer conn.Close(context.Background())
 	var enabled bool
 	var status string
-	err = conn.QueryRow(ctx, `SELECT enabled, COALESCE(assessment_status,'') FROM ingestion.sources WHERE code=$1`, source).Scan(&enabled, &status)
+	err = conn.QueryRow(ctx, `SELECT s.enabled, COALESCE(a.status,'') FROM ingestion.sources s LEFT JOIN ingestion.source_assessments a ON a.source_code=s.code WHERE s.code=$1`, source).Scan(&enabled, &status)
 	if err != nil {
 		return false, err
 	}

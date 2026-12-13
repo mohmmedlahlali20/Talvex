@@ -73,7 +73,9 @@ func (a *NetworkAdapter) Discover(ctx context.Context, checkpoint string) (ports
 		refs = append(refs, ports.Reference{ID: row.ID, Locator: row.ID})
 	}
 	// A network page is complete unless the source explicitly supplies a pagination header.
-	done := a.strategy == "single" || len(rows) == 0
+	// HTML sources expose numbered pages but no portable next link in the adapter contract.
+	// A short page is the documented termination signal for the bounded collector page size.
+	done := a.strategy == "single" || len(rows) < 2
 	return ports.Page{References: refs, NextCheckpoint: strconv.Itoa(page + 1), Done: done}, nil
 }
 

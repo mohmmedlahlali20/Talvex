@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Database\Seeders\SourceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -21,10 +22,12 @@ class FoundationTest extends TestCase
 
     public function test_readiness_fails_closed(): void
     {
+        Exceptions::fake();
         DB::shouldReceive('select')->once()->with('SELECT 1')->andThrow(new RuntimeException('unavailable'));
 
         $this->get('/api/v1/readiness')->assertStatus(503)
             ->assertExactJson(['error' => ['message' => 'Database unavailable.']]);
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_registry_and_pgvector(): void

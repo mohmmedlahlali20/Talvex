@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/domain"
 )
 
 type Posting struct {
@@ -121,7 +122,7 @@ type Issue struct {
 	Reason string `json:"reason"`
 }
 
-func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, quarantine string, issues []Issue) error {
+func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, quarantine string, issues []Issue, jobs []domain.NormalizedJobPosting) error {
 	tx, err := r.conn.Begin(ctx)
 	if err != nil {
 		return err
@@ -130,6 +131,11 @@ func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, 
 	for _, issue := range issues {
 		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.ingestion_errors(run_id,posting_id,reason)
 			VALUES ($1,NULLIF($2,''),$3)`, r.id, issue.ID, issue.Reason); err != nil {
+			return err
+		}
+	}
+	if status == "completed" && artifact != "" {
+		if err := r.updateExplorer(ctx, tx, artifact, jobs); err != nil {
 			return err
 		}
 	}

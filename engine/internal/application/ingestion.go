@@ -26,15 +26,18 @@ type ingestionOptions struct {
 }
 
 type metrics struct {
-	Total            int            `json:"total"`
-	Valid            int            `json:"valid"`
-	Invalid          int            `json:"invalid"`
-	Duplicates       int            `json:"duplicates"`
-	ProcessingErrors int            `json:"processing_errors"`
-	Complete         map[string]int `json:"field_completeness"`
+	States           map[string]map[domain.State]int `json:"field_states,omitempty"`
+	ArtifactBytes    int                             `json:"artifact_bytes,omitempty"`
+	Total            int                             `json:"total"`
+	Valid            int                             `json:"valid"`
+	Invalid          int                             `json:"invalid"`
+	Duplicates       int                             `json:"duplicates"`
+	ProcessingErrors int                             `json:"processing_errors"`
+	Complete         map[string]int                  `json:"field_completeness"`
 }
 
 type result struct {
+	jobs                 []domain.NormalizedJobPosting
 	metrics              metrics
 	artifact, quarantine string
 	issues               []postgres.Issue
@@ -128,7 +131,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 	finishCtx, stop := context.WithTimeout(context.WithoutCancel(parent), 5*time.Second)
 	defer stop()
 	defer run.Close(finishCtx)
-	if finishErr := run.Finish(finishCtx, status, out.metrics, out.artifact, out.quarantine, out.issues); finishErr != nil {
+	if finishErr := run.Finish(finishCtx, status, out.metrics, out.artifact, out.quarantine, out.issues, out.jobs); finishErr != nil {
 		return errors.New("run_finalize_failed")
 	}
 	logger.Info("fixture run recorded", "status", status, "metrics", out.metrics, "artifact", out.artifact, "quarantine", out.quarantine)
@@ -216,7 +219,7 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 	if err != nil {
 		return errors.New("postings_read_failed")
 	}
-	out.metrics = metrics{Total: len(postings) + cp.Duplicates, Duplicates: cp.Duplicates, Complete: make(map[string]int)}
+	out.metrics = metrics{Total: len(postings) + cp.Duplicates, Duplicates: cp.Duplicates, Complete: make(map[string]int), States: make(map[string]map[domain.State]int)}
 	jobs := make([]domain.NormalizedJobPosting, 0, len(postings))
 	for _, posting := range postings {
 		var data []byte
@@ -241,6 +244,10 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 		out.metrics.Valid++
 		for field, provenance := range job.Provenance {
 			out.metrics.Complete[field] += 0
+			if out.metrics.States[field] == nil {
+				out.metrics.States[field] = make(map[domain.State]int)
+			}
+			out.metrics.States[field][provenance.State]++
 			if provenance.State == domain.Observed || provenance.State == domain.Inferred {
 				out.metrics.Complete[field]++
 			}
@@ -270,6 +277,8 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 		out.quarantine = key
 	}
 	out.artifact = silverKey
+	out.metrics.ArtifactBytes = len(parquet)
+	out.jobs = jobs
 	return nil
 }
 

@@ -36,3 +36,11 @@ Bronze stores allowlisted synthetic source payloads in content-addressed JSON en
 The processor counts duplicate input rows in the total. Field completeness is the count of valid rows with an observed or inferred value, divided by the valid row count for a rate. Conflicts and ambiguous values preserve evidence and leave the normalized value null. Dates retain source precision. A single stated salary populates the minimum and leaves the maximum null.
 
 See [the Emploi.ma access assessment](docs/emploi-ma-access.md) and [the versioned job schemas](contracts/schemas).
+
+## Control Center
+
+From `apps/api`, run `composer install`, `npm ci`, `npm run build`, and `php artisan migrate`. Provision an administrator with `php artisan talvex:admin admin@example.com --name="Operations"` and enter a unique password at the hidden prompt. Run `php artisan serve` and open `/admin`. Use a persistent Laravel session and cache driver, such as the file drivers in the example. In production, serve over HTTPS with `APP_ENV=production` and secure cookies enabled. Configure `TALVEX_MINIO_HEALTH_URL` for the infrastructure probe.
+
+Run the fixture processor after migrating to backfill the searchable Silver index and field-state counts for existing artifacts. The processor publishes at most 200 projected postings per source and stream in the same transaction as the successful run. Parquet remains the source dataset. The control center uses indexed records, selected quality counts, and recorded object references for its tables. Collection and processing run through the existing CLI commands.
+
+Run `npm run typecheck` and `npm run build` to verify the client. The optional Chromium smoke test is `node tests/browser/control-center.mjs` with `TALVEX_BROWSER_URL`, `TALVEX_BROWSER_EMAIL`, and `TALVEX_BROWSER_PASSWORD` in the environment. Point it at a local fixture environment with a fresh administrator session and generated Silver artifacts. Set `TALVEX_CHROME` to a local Chromium executable when using a system browser, or install Playwright Chromium. Set `TALVEX_BROWSER_SCREENSHOTS` to save its three screenshots.

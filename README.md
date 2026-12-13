@@ -4,7 +4,7 @@ Talvex is an API-first Moroccan labor market intelligence platform. It serves ag
 
 ## Local setup
 
-1. Install PHP 8.2 or newer with Composer and PostgreSQL PDO support. Install Docker with Compose. For native engine builds, also install the Go version in `engine/go.mod` and a compatible C compiler.
+1. Install PHP 8.4.1 or newer with Composer and PostgreSQL PDO support. Install Docker with Compose. For native engine builds, also install the Go version in `engine/go.mod` and a compatible C compiler.
 2. Copy the root `.env.example` to `.env`, set both passwords, and run `docker compose build minio` followed by `docker compose up -d --wait` and `docker compose run --rm buckets`. The bucket command is safe to rerun.
 3. Copy `apps/api/.env.example` to `apps/api/.env`. Match the database settings from the root `.env`.
 4. From `apps/api`, run `composer install`, `php artisan key:generate`, `php artisan migrate --seed`, and `php artisan serve`.
@@ -39,7 +39,7 @@ See [the Emploi.ma access assessment](docs/emploi-ma-access.md) and [the version
 
 ## Control Center
 
-From `apps/api`, run `composer install`, `npm ci`, `npm run build`, and `php artisan migrate`. Provision an administrator with `php artisan talvex:admin admin@example.com --name="Operations"` and enter a unique password at the hidden prompt. Run `php artisan serve` and open `/admin`. Use a persistent Laravel session and cache driver, such as the file drivers in the example. In production, serve over HTTPS with `APP_ENV=production` and secure cookies enabled. Configure `TALVEX_MINIO_HEALTH_URL` for the infrastructure probe.
+With Node.js 24 available, run `composer install`, `npm ci`, `npm run build`, and `php artisan migrate` from `apps/api`. Provision an administrator with `php artisan talvex:admin admin@example.com --name="Operations"` and enter a unique password at the hidden prompt. Run `php artisan serve` and open `/admin`. Use a persistent Laravel session and cache driver, such as the file drivers in the example. In production, serve over HTTPS with `APP_ENV=production` and secure cookies enabled. Configure `TALVEX_MINIO_HEALTH_URL` for the infrastructure probe.
 
 Run the fixture processor after migrating to backfill the searchable Silver index and field-state counts for existing artifacts. The processor publishes at most 200 projected postings per source and stream in the same transaction as the successful run. Parquet remains the source dataset. The control center uses indexed records, selected quality counts, and recorded object references for its tables. Collection and processing run through the existing CLI commands.
 

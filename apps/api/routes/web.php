@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\ControlCenterController;
+use App\Http\Controllers\SandboxAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
@@ -12,6 +13,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth', 'can:access-control-center'])->group(function (): void {
     Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
+    Route::get('/admin/sandbox', [SandboxAdminController::class, 'index'])->name('admin.sandbox');
+    Route::post('/admin/sandbox/{id}/revoke', [SandboxAdminController::class, 'revoke'])->where('id', '[a-f0-9]{24}')->name('admin.sandbox.revoke');
     Route::prefix('admin')->name('admin.')->controller(ControlCenterController::class)->group(function (): void {
         Route::get('/', 'overview')->name('overview');
         Route::get('/sources', 'sources')->name('sources');

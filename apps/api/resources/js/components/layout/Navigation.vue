@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3'
-import { Activity, ChartNoAxesColumnIncreasing, Database, FileSearch, FlaskConical, LayoutGrid, ListFilter, ShieldAlert } from '@lucide/vue'
+import { Activity, ChartNoAxesColumnIncreasing, Database, FileSearch, FlaskConical, KeyRound, LayoutGrid, ListFilter, ShieldAlert } from '@lucide/vue'
 const emit = defineEmits<{navigate:[]}>()
 const page = usePage()
 const groups = [
@@ -15,6 +15,7 @@ const groups = [
     {label:'Data Quality',path:'/admin/quality',icon:ChartNoAxesColumnIncreasing},
     {label:'Storage',path:'/admin/storage',icon:Database},
     {label:'System Health',path:'/admin/health',icon:FlaskConical},
+    {label:'Sandbox API',path:'/admin/sandbox',icon:KeyRound},
   ]},
 ]
 function active(path: string) {

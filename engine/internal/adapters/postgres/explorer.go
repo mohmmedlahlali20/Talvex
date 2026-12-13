@@ -35,9 +35,13 @@ func (r *Run) updateExplorer(ctx context.Context, tx pgx.Tx, artifact string, jo
 	ids := make([]string, 0, len(sample))
 	for _, job := range sample {
 		ids = append(ids, job.ID)
+		label := job.Occupation
+		if label == nil {
+			label = job.Title
+		}
 		rows = append(rows, browseRow{
 			ID:                 job.ID,
-			Title:              job.Title,
+			Title:              label,
 			Location:           job.City,
 			City:               job.City,
 			Region:             job.Region,

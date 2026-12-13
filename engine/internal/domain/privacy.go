@@ -64,6 +64,9 @@ var (
 	urlPattern   = regexp.MustCompile(`(?i)(?:https?://|www\.)[^\s<>"']+`)
 	// Match Moroccan phone numbers (+212 / 00212 / 05-07) or international phone numbers (8+ digits with + prefix).
 	phonePattern = regexp.MustCompile(`(?:\+212|00212)[0-9 .\-]{8,14}|\b0[5-7](?:[ .\-]?[0-9]{2}){4}\b|\+[1-9][0-9 .\-()]{7,16}[0-9]`)
+	// Match trailing or inline employer/recruiter disclosures in unverified free-text titles.
+	employerClausePattern = regexp.MustCompile(`(?i)(?:\s*(?:[-–|/]\s*)?(?:chez|at|pour|for)\s+[A-Za-zÀ-ÿ0-9&.'’\- ]{2,60}$|\s*@\s*[A-Za-zÀ-ÿ0-9&.'’\- ]{2,60}$|\b(?:recruteur|recruiter|hiring manager|entreprise|société|company)\s*[:\-]\s*[^|/\n]+)`)
+	legalEntityPattern    = regexp.MustCompile(`(?i)\b(?:sarl|sarlau|sas|sa|llc|inc|ltd|corp|gmbh)\b`)
 )
 
 // SanitizeFields strips prohibited or non-allowlisted fields and redacts PII from retained text.
@@ -87,7 +90,13 @@ func SanitizeFields(input map[string][]string, transientBytes []byte, provider s
 		}
 		cleaned := make([]string, 0, len(values))
 		for _, v := range values {
-			scrubbed, count := ScrubPII(v)
+			var scrubbed string
+			var count int
+			if normalizedKey == "title" {
+				scrubbed, count = SanitizeTitle(v)
+			} else {
+				scrubbed, count = ScrubPII(v)
+			}
 			report.PIIRedactions += count
 			if scrubbed != "" {
 				cleaned = append(cleaned, scrubbed)
@@ -100,6 +109,24 @@ func SanitizeFields(input map[string][]string, transientBytes []byte, provider s
 	slices.Sort(stripped)
 	report.StrippedFields = slices.Compact(stripped)
 	return out, report
+}
+
+// SanitizeTitle scrubs PII and strips trailing/inline employer or recruiter hints from free-text titles.
+func SanitizeTitle(value string) (string, int) {
+	scrubbed, count := ScrubPII(value)
+	if employerClausePattern.MatchString(scrubbed) {
+		matches := employerClausePattern.FindAllStringIndex(scrubbed, -1)
+		count += len(matches)
+		scrubbed = employerClausePattern.ReplaceAllString(scrubbed, " ")
+	}
+	if legalEntityPattern.MatchString(scrubbed) {
+		matches := legalEntityPattern.FindAllStringIndex(scrubbed, -1)
+		count += len(matches)
+		scrubbed = legalEntityPattern.ReplaceAllString(scrubbed, " ")
+	}
+	scrubbed = strings.TrimSpace(strings.Trim(scrubbed, "-–|/:"))
+	scrubbed = strings.Join(strings.Fields(scrubbed), " ")
+	return scrubbed, count
 }
 
 // ScrubPII removes emails, URLs, and phone numbers from a string without keeping the matched values.
@@ -128,6 +155,14 @@ func ContainsPII(s string) bool {
 	return emailPattern.MatchString(s) || urlPattern.MatchString(s) || phonePattern.MatchString(s)
 }
 
+// ContainsEmployerOrRecruiterHint detects unstripped employer or recruiter markers in free text.
+func ContainsEmployerOrRecruiterHint(s string) bool {
+	if s == "" {
+		return false
+	}
+	return employerClausePattern.MatchString(s) || legalEntityPattern.MatchString(s)
+}
+
 // ValidatePrivacy enforces zero prohibited fields and zero PII in Silver records and provenance.
 func ValidatePrivacy(job NormalizedJobPosting) error {
 	for field, prov := range job.Provenance {
@@ -141,7 +176,13 @@ func ValidatePrivacy(job NormalizedJobPosting) error {
 			if ContainsPII(item) {
 				return errors.New("privacy_violation_pii")
 			}
+			if field == "title" && ContainsEmployerOrRecruiterHint(item) {
+				return errors.New("privacy_violation_employer_in_title")
+			}
 		}
+	}
+	if job.Title != nil && ContainsEmployerOrRecruiterHint(*job.Title) {
+		return errors.New("privacy_violation_employer_in_title")
 	}
 	scalars := []*string{
 		job.Title, job.Occupation, job.Sector, job.City, job.Region,

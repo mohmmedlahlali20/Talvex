@@ -115,6 +115,25 @@ func TestPrivacySanitizationAndRejection(t *testing.T) {
 
 	_, err = Normalize(RawJobPosting{
 		Source:  "SRC-01",
+		ID:      "bad-employer-title",
+		Version: Version,
+		Fields: map[string][]string{
+			"title": {"Data Analyst chez Acme SARL"},
+		},
+	}, time.Unix(10, 0))
+	if err == nil || err.Error() != "privacy_violation_employer_in_title" {
+		t.Fatalf("expected privacy_violation_employer_in_title, got %v", err)
+	}
+
+	sanitizedFields, titleReport := SanitizeFields(map[string][]string{
+		"title": {"Data Analyst chez Acme SARL"},
+	}, []byte(`{}`), "fixture")
+	if sanitizedFields["title"][0] != "Data Analyst" || titleReport.PIIRedactions == 0 {
+		t.Fatalf("expected employer suffix stripped from title, got %+v (%+v)", sanitizedFields, titleReport)
+	}
+
+	_, err = Normalize(RawJobPosting{
+		Source:  "SRC-01",
 		ID:      "bad-company",
 		Version: Version,
 		Fields: map[string][]string{

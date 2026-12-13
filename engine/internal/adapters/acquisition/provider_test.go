@@ -26,7 +26,7 @@ func TestCloudflareBrowserProviderRetriesAndMonitorsUsage(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		if r.URL.Path != "/accounts/acc-123/browser-rendering/content" {
+		if r.URL.Path != "/accounts/acc-123/browser-run/content" {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -244,3 +244,4 @@ func TestDirectHTTPAndRSSSanitizeTransiently(t *testing.T) {
 		t.Fatalf("http provider failed: %+v, err=%v", httpResp, err)
 	}
 }
+

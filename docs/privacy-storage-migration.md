@@ -25,3 +25,4 @@ Inspection of the existing local `talvex` PostgreSQL database and MinIO buckets 
    - Confirms PostgreSQL tables and error logs contain zero prohibited columns, keys, emails, or URLs.
 4. **Explicitly purge superseded v1 MinIO objects only after verification**:
    - Once step 3 passes and new v2 Bronze/Silver objects are confirmed active in `ingestion.source_postings` and `ingestion.ingestion_runs`, legacy v1 object keys no longer referenced in PostgreSQL can be removed via MinIO lifecycle rules or an explicit maintenance command.
+

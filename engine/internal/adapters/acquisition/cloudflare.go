@@ -47,13 +47,14 @@ func (p *CloudflareBrowserProvider) Fetch(ctx context.Context, req ports.FetchRe
 	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Hostname() == "" {
 		return ports.FetchResponse{}, errors.New("invalid_target_url")
 	}
-	endpoint := fmt.Sprintf("%s/accounts/%s/browser-rendering/content", strings.TrimRight(p.cfg.BaseURL, "/"), url.PathEscape(p.cfg.AccountID))
+	endpoint := fmt.Sprintf("%s/accounts/%s/browser-run/content", strings.TrimRight(p.cfg.BaseURL, "/"), url.PathEscape(p.cfg.AccountID))
 	timeoutMS := p.cfg.Budget.Timeout.Milliseconds()
 	if timeoutMS <= 0 {
 		timeoutMS = 15000
 	}
 	payload := map[string]any{
-		"url": req.URL,
+		"url":                 req.URL,
+		"rejectResourceTypes": []string{"image", "stylesheet", "font", "media"},
 		"gotoOptions": map[string]any{
 			"waitUntil": waitUntilOrDefault(req.WaitUntil),
 			"timeout":   timeoutMS,
@@ -148,3 +149,4 @@ func parseBrowserMS(header string, fallback int64) int64 {
 	}
 	return fallback
 }
+

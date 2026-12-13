@@ -263,6 +263,7 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 	if err != nil {
 		return errors.New("fingerprints_read_failed")
 	}
+	seenTransient := make(map[string]bool)
 	seenExact := make(map[string]bool)
 	seenSemantic := make(map[string]bool)
 
@@ -308,15 +309,22 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 			continue
 		}
 		minStats.PrivacyValidated++
-		if exactKnown[job.ContentFingerprint] || seenExact[job.ContentFingerprint] {
+		// Identical analytical attributes alone never prove two distinct vacancies are duplicates;
+		// only a matching transient content hash within the same source/batch establishes an exact duplicate.
+		transientHash := raw.Minimization.TransientContentHash
+		if transientHash != "" && seenTransient[transientHash] {
 			job.DedupStatus = domain.DedupExactDuplicate
 			dedupStats.ExactDuplicates++
-		} else if semanticKnown[job.SemanticSignature] || seenSemantic[job.SemanticSignature] {
+		} else if exactKnown[job.ContentFingerprint] || seenExact[job.ContentFingerprint] ||
+			semanticKnown[job.SemanticSignature] || seenSemantic[job.SemanticSignature] {
 			job.DedupStatus = domain.DedupUncertainSemantic
 			dedupStats.UncertainSemanticMatches++
 		} else {
 			job.DedupStatus = domain.DedupUnique
 			dedupStats.Unique++
+		}
+		if transientHash != "" {
+			seenTransient[transientHash] = true
 		}
 		seenExact[job.ContentFingerprint] = true
 		seenSemantic[job.SemanticSignature] = true

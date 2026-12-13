@@ -48,23 +48,24 @@ func (g *Guard) resetIfNewDay() {
 }
 
 func (g *Guard) acquire(ctx context.Context) error {
+	select {
+	case g.sem <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
 	g.mu.Lock()
 	g.resetIfNewDay()
 	if (g.budget.DailyRequests > 0 && g.usage.Requests >= g.budget.DailyRequests) ||
 		(g.budget.BrowserMSLimit > 0 && g.usage.BrowserMS >= g.budget.BrowserMSLimit) {
 		g.usage.BudgetBlocked++
 		g.mu.Unlock()
+		<-g.sem
 		return ports.ErrBudgetExceeded
 	}
 	g.usage.Requests++
 	g.mu.Unlock()
-
-	select {
-	case g.sem <- struct{}{}:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return nil
 }
 
 func (g *Guard) release() {
@@ -130,3 +131,4 @@ func (g *Guard) Execute(ctx context.Context, policy ports.SourcePolicy, op func(
 	g.recordFailure(totalBrowserMS)
 	return ports.FetchResponse{}, lastErr
 }
+

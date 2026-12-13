@@ -66,47 +66,50 @@ func (f *Fixture) Retrieve(ctx context.Context, ref ports.Reference) ([]byte, er
 	return f.records[index], nil
 }
 
+// Parse processes raw fixture bytes transiently, discarding company, URLs, and raw payloads.
 func (f *Fixture) Parse(ref ports.Reference, payload []byte) domain.RawJobPosting {
 	var item struct {
 		URL    *string                    `json:"canonical_url"`
 		Fields map[string]json.RawMessage `json:"fields"`
 	}
 	id := strings.TrimSpace(ref.ID)
-	raw := domain.RawJobPosting{Version: domain.Version, Source: f.source, ID: id, Fields: map[string][]string{}}
+	raw := domain.RawJobPosting{
+		Version: domain.Version,
+		Source:  f.source,
+		ID:      id,
+		Fields:  map[string][]string{},
+		Minimization: domain.MinimizationReport{
+			Provider:             "fixture",
+			TransientContentHash: domain.Hash(payload),
+		},
+	}
 	if json.Unmarshal(payload, &item) != nil || id == "" {
 		raw.ID = fmt.Sprintf("invalid-%s", ref.Locator)
 		raw.Malformed = true
-		// Keep a synthetic scalar for audit; discard unrecognized object fields.
-		raw.Payload = json.RawMessage("null")
-		if len(payload) > 0 && payload[0] >= '0' && payload[0] <= '9' {
-			raw.Payload = payload
-		}
 		return raw
 	}
-	raw.CanonicalURL = item.URL
-	allowed := make(map[string]json.RawMessage)
-	for _, field := range []string{"title", "company", "location", "occupation", "sector", "contract_type", "work_mode", "experience", "education", "skills", "languages", "salary", "published_at"} {
-		value, exists := item.Fields[field]
-		if !exists {
-			continue
-		}
-		allowed[field] = value
+
+	collected := make(map[string][]string)
+	if item.URL != nil && strings.TrimSpace(*item.URL) != "" {
+		collected["canonical_url"] = []string{*item.URL}
+	}
+	for field, value := range item.Fields {
 		var values []string
 		if json.Unmarshal(value, &values) == nil {
-			raw.Fields[field] = values
+			collected[field] = values
 			continue
 		}
 		var valueString string
 		if json.Unmarshal(value, &valueString) != nil {
 			raw.Malformed = true
-			if len(value) == 0 || value[0] < '0' || value[0] > '9' {
-				delete(allowed, field)
-			}
 			continue
 		}
-		raw.Fields[field] = []string{valueString}
+		collected[field] = []string{valueString}
 	}
-	raw.Payload, _ = json.Marshal(map[string]any{"id": id, "canonical_url": item.URL, "fields": allowed})
+
+	sanitized, report := domain.SanitizeFields(collected, payload, "fixture")
+	raw.Fields = sanitized
+	raw.Minimization = report
 	return raw
 }
 

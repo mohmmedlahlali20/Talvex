@@ -1,0 +1,1316 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Talvex Sandbox API",
+    "version": "1.0.0",
+    "description": "Synthetic fixture intelligence for integration and contract testing. No live Moroccan market data is served."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18081",
+      "description": "Local Talvex API"
+    }
+  ],
+  "security": [
+    {
+      "SandboxKey": []
+    }
+  ],
+  "paths": {
+    "/api/v1/sandbox/keys": {
+      "post": {
+        "operationId": "issueSandboxKey",
+        "tags": [
+          "Keys"
+        ],
+        "summary": "Generate a sandbox key",
+        "description": "Anonymous. The complete token is returned once. No request body is needed.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "A new key, expiry and configured key limits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Key"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/keys/revoke": {
+      "post": {
+        "operationId": "revokeSandboxKey",
+        "tags": [
+          "Keys"
+        ],
+        "summary": "Revoke the caller’s sandbox key",
+        "description": "Authenticate with the same key. Revoking it again is safe while its record is retained.",
+        "responses": {
+          "204": {
+            "description": "Key revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/market/overview": {
+      "get": {
+        "operationId": "overview",
+        "tags": [
+          "Market"
+        ],
+        "summary": "Get fixture snapshot counts",
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                },
+                "example": {
+                  "data": {
+                    "valid": 12,
+                    "invalid": 3,
+                    "duplicates": 1,
+                    "input_records": 16,
+                    "fixture_sources": 12
+                  },
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/market/regions": {
+      "get": {
+        "operationId": "regions",
+        "tags": [
+          "Market"
+        ],
+        "summary": "Check geographic availability",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Groups"
+                },
+                "example": {
+                  "data": [],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity.",
+                      "The fixture contract has no verified region field. City names are not substituted for regions."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 0,
+                      "next_page": null
+                    },
+                    "known_count": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/market/sectors": {
+      "get": {
+        "operationId": "sectors",
+        "tags": [
+          "Market"
+        ],
+        "summary": "List fixture sector counts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Groups"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "value": "Finance",
+                      "count": 1
+                    }
+                  ],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 1,
+                      "next_page": null
+                    },
+                    "known_count": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/market/skills": {
+      "get": {
+        "operationId": "skills",
+        "tags": [
+          "Market"
+        ],
+        "summary": "List fixture skill counts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Groups"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "value": "SQL",
+                      "count": 1
+                    }
+                  ],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 1,
+                      "next_page": null
+                    },
+                    "known_count": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/market/occupations": {
+      "get": {
+        "operationId": "occupations",
+        "tags": [
+          "Market"
+        ],
+        "summary": "List fixture occupation counts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Groups"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "value": "Data analyst",
+                      "count": 1
+                    }
+                  ],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 1,
+                      "next_page": null
+                    },
+                    "known_count": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/data-quality": {
+      "get": {
+        "operationId": "dataQuality",
+        "tags": [
+          "Dataset"
+        ],
+        "summary": "Get fixture field completeness",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quality"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "field": "work_mode",
+                      "observed_or_inferred": 1,
+                      "unavailable": 11
+                    }
+                  ],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 1,
+                      "next_page": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/sources": {
+      "get": {
+        "operationId": "sources",
+        "tags": [
+          "Dataset"
+        ],
+        "summary": "List registered sources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A synthetic sandbox response.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-DailyLimit-Limit": {
+                "$ref": "#/components/headers/X-DailyLimit-Limit"
+              },
+              "X-DailyLimit-Remaining": {
+                "$ref": "#/components/headers/X-DailyLimit-Remaining"
+              },
+              "X-DailyLimit-Reset": {
+                "$ref": "#/components/headers/X-DailyLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sources"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "code": "SRC-01",
+                      "name": "Emploi.ma",
+                      "live_enabled": false,
+                      "fixture_available": true
+                    }
+                  ],
+                  "meta": {
+                    "environment": "sandbox",
+                    "synthetic": true,
+                    "dataset_version": "fixture-v1",
+                    "snapshot": "7eb7c0ec2084baab54999c3b",
+                    "sample_size": 12,
+                    "limitations": [
+                      "These fixtures are synthetic and do not represent current Moroccan labor market activity."
+                    ],
+                    "pagination": {
+                      "page": 1,
+                      "per_page": 10,
+                      "total": 1,
+                      "next_page": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Sandbox401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Sandbox413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Sandbox422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Sandbox429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Sandbox503"
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Status"
+        ],
+        "summary": "Check API health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Probe succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/readiness": {
+      "get": {
+        "operationId": "readiness",
+        "tags": [
+          "Status"
+        ],
+        "summary": "Check API readiness",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Probe succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ready"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                },
+                "example": {
+                  "status": "ready"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencies are unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "SandboxKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "tvx_test_<lookup-id>_<secret>",
+        "description": "Use a Talvex sandbox key in the Authorization header."
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 1
+        }
+      },
+      "PageSize": {
+        "name": "per_page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        }
+      }
+    },
+    "schemas": {
+      "BaseMeta": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "const": "sandbox"
+          },
+          "synthetic": {
+            "const": true
+          },
+          "dataset_version": {
+            "const": "fixture-v1"
+          }
+        },
+        "required": [
+          "environment",
+          "synthetic",
+          "dataset_version"
+        ]
+      },
+      "Meta": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseMeta"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "snapshot": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sample_size": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "per_page": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "next_page": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "per_page",
+                  "total",
+                  "next_page"
+                ]
+              },
+              "known_count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "snapshot",
+              "sample_size",
+              "limitations"
+            ]
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BaseMeta"
+          }
+        },
+        "required": [
+          "error",
+          "meta"
+        ]
+      },
+      "Key": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^tvx_test_[0-9a-f]{24}_[0-9a-f]{64}$"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "quota": {
+                "type": "object",
+                "properties": {
+                  "per_minute": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "per_day": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "per_minute",
+                  "per_day"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "expires_at",
+              "quota"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BaseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "valid": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "invalid": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duplicates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "input_records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fixture_sources": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "valid",
+              "invalid",
+              "duplicates",
+              "input_records",
+              "fixture_sources"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "Groups": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "value",
+                "count"
+              ]
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "Quality": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "observed_or_inferred": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unavailable": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "field",
+                "observed_or_inferred",
+                "unavailable"
+              ]
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "Sources": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "live_enabled": {
+                  "type": "boolean"
+                },
+                "fixture_available": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "live_enabled",
+                "fixture_available"
+              ]
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      }
+    },
+    "responses": {
+      "Sandbox413": {
+        "description": "Request exceeds the configured size.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "request_too_large",
+                "message": "Request exceeds the configured size."
+              },
+              "meta": {
+                "environment": "sandbox",
+                "synthetic": true,
+                "dataset_version": "fixture-v1"
+              }
+            }
+          }
+        }
+      },
+      "Sandbox429": {
+        "description": "A key, issuance or global traffic limit was reached.",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/X-RateLimit-Limit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/X-RateLimit-Remaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/X-RateLimit-Reset"
+          },
+          "X-DailyLimit-Limit": {
+            "$ref": "#/components/headers/X-DailyLimit-Limit"
+          },
+          "X-DailyLimit-Remaining": {
+            "$ref": "#/components/headers/X-DailyLimit-Remaining"
+          },
+          "X-DailyLimit-Reset": {
+            "$ref": "#/components/headers/X-DailyLimit-Reset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "key_limit",
+                "message": "A key, issuance or global traffic limit was reached."
+              },
+              "meta": {
+                "environment": "sandbox",
+                "synthetic": true,
+                "dataset_version": "fixture-v1"
+              }
+            }
+          }
+        }
+      },
+      "Sandbox503": {
+        "description": "Sandbox storage or the fixture snapshot is unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unavailable",
+                "message": "Sandbox storage or the fixture snapshot is unavailable."
+              },
+              "meta": {
+                "environment": "sandbox",
+                "synthetic": true,
+                "dataset_version": "fixture-v1"
+              }
+            }
+          }
+        }
+      },
+      "Sandbox401": {
+        "description": "Invalid, expired or revoked bearer key.",
+        "headers": {
+          "WWW-Authenticate": {
+            "$ref": "#/components/headers/WWW-Authenticate"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_key",
+                "message": "Invalid, expired or revoked bearer key."
+              },
+              "meta": {
+                "environment": "sandbox",
+                "synthetic": true,
+                "dataset_version": "fixture-v1"
+              }
+            }
+          }
+        }
+      },
+      "Sandbox422": {
+        "description": "Query does not match the supported pagination options.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_query",
+                "message": "Query does not match the supported pagination options."
+              },
+              "meta": {
+                "environment": "sandbox",
+                "synthetic": true,
+                "dataset_version": "fixture-v1"
+              }
+            }
+          }
+        }
+      }
+    },
+    "headers": {
+      "Retry-After": {
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": "Seconds until the limiting window resets."
+      },
+      "X-RateLimit-Limit": {
+        "description": "Limit for the identified fixed window.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Remaining for the identified fixed window.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-RateLimit-Reset": {
+        "description": "UTC Unix reset time in seconds.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-DailyLimit-Limit": {
+        "description": "Limit for the identified fixed window.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-DailyLimit-Remaining": {
+        "description": "Remaining for the identified fixed window.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-DailyLimit-Reset": {
+        "description": "UTC Unix reset time in seconds.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "WWW-Authenticate": {
+        "schema": {
+          "type": "string",
+          "const": "Bearer"
+        }
+      }
+    }
+  }
+}

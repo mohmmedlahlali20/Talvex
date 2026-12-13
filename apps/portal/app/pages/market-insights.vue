@@ -41,7 +41,13 @@ async function loadDemo() {
       return [key, await response.json() as ApiResponse] as const
     }))
     const result = Object.fromEntries(requests)
-    overview.value = result.overview; regions.value = result.regions; sectors.value = result.sectors; occupations.value = result.occupations; skills.value = result.skills; quality.value = result['data-quality']
+    const emptyResponse = (): ApiResponse => ({ data: [], meta: {} })
+    overview.value = result.overview ?? emptyResponse()
+    regions.value = result.regions ?? emptyResponse()
+    sectors.value = result.sectors ?? emptyResponse()
+    occupations.value = result.occupations ?? emptyResponse()
+    skills.value = result.skills ?? emptyResponse()
+    quality.value = result['data-quality'] ?? emptyResponse()
     await nextTick(); renderCharts()
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'The sandbox could not be reached.' } finally { loading.value = false }
 }

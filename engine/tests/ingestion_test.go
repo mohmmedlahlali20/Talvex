@@ -72,12 +72,17 @@ func TestFixtureArtifacts(t *testing.T) {
 			t.Fatal(err)
 		}
 		var records int
-		var company, location, locationState, published sql.NullString
-		err = db.QueryRowContext(ctx, `SELECT count(*), any_value(company), any_value(location),
-			any_value(provenance->>'$.location.state'), any_value(published_at)
-			FROM read_parquet(?)`, file).Scan(&records, &company, &location, &locationState, &published)
+		var city, region, cityState, published, fingerprint sql.NullString
+		var privacyValidated sql.NullBool
+		err = db.QueryRowContext(ctx, `SELECT count(*), any_value(city), any_value(region),
+			any_value(provenance->>'$.city.state'), any_value(published_at),
+			any_value(content_fingerprint), bool_and(privacy_validated)
+			FROM read_parquet(?)`, file).Scan(&records, &city, &region, &cityState, &published, &fingerprint, &privacyValidated)
 		if err != nil || records != 1 || valid != records {
 			t.Fatalf("%s records=%d valid=%d err=%v", source, records, valid, err)
+		}
+		if !privacyValidated.Bool || len(fingerprint.String) != 64 {
+			t.Fatalf("%s missing privacy validation or fingerprint", source)
 		}
 		var fields map[string]int
 		if err := json.Unmarshal(completeness, &fields); err != nil {
@@ -95,11 +100,11 @@ func TestFixtureArtifacts(t *testing.T) {
 				t.Fatalf("unexpected quarantine issues: %+v, %v", issues, err)
 			}
 		case "SRC-02":
-			if location.Valid || locationState.String != "conflicting" || fields["location"] != 0 {
-				t.Fatal("conflicting location was not preserved")
+			if city.Valid || region.Valid || cityState.String != "conflicting" || fields["city"] != 0 {
+				t.Fatal("conflicting city/location was not preserved")
 			}
 		case "SRC-04":
-			if company.Valid || published.Valid || fields["company"] != 0 {
+			if published.Valid {
 				t.Fatal("missing values should be null")
 			}
 		}

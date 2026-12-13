@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/mohmmedlahlali20/Talvex/engine/internal/domain"
+	"github.com/mohmmedlahlali20/Talvex/engine/internal/ports"
 )
 
 type Posting struct {
@@ -84,6 +85,31 @@ func (r *Run) Exists(ctx context.Context, id string) (bool, error) {
 	return exists, err
 }
 
+func (r *Run) KnownFingerprints(ctx context.Context) (map[string]bool, map[string]bool, error) {
+	exact := make(map[string]bool)
+	semantic := make(map[string]bool)
+	rows, err := r.conn.Query(ctx, `SELECT content_fingerprint, semantic_signature
+		FROM ingestion.silver_search_index
+		WHERE stream=$1 AND source_code<>$2 AND content_fingerprint IS NOT NULL`, r.stream, r.source)
+	if err != nil {
+		return exact, semantic, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cf, ss string
+		if scanErr := rows.Scan(&cf, &ss); scanErr != nil {
+			return exact, semantic, scanErr
+		}
+		if cf != "" {
+			exact[cf] = true
+		}
+		if ss != "" {
+			semantic[ss] = true
+		}
+	}
+	return exact, semantic, rows.Err()
+}
+
 func (r *Run) CommitPage(ctx context.Context, cp Checkpoint, postings []Posting, metrics any) error {
 	tx, err := r.conn.Begin(ctx)
 	if err != nil {
@@ -122,15 +148,28 @@ type Issue struct {
 	Reason string `json:"reason"`
 }
 
-func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, quarantine string, issues []Issue, jobs []domain.NormalizedJobPosting) error {
+func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, quarantine string, issues []Issue, jobs []domain.NormalizedJobPosting, providerUsage []ports.UsageSnapshot) error {
 	tx, err := r.conn.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 	for _, issue := range issues {
+		safeID, _ := domain.ScrubPII(issue.ID)
+		safeReason, _ := domain.ScrubPII(issue.Reason)
 		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.ingestion_errors(run_id,posting_id,reason)
-			VALUES ($1,NULLIF($2,''),$3)`, r.id, issue.ID, issue.Reason); err != nil {
+			VALUES ($1,NULLIF($2,''),$3)`, r.id, safeID, safeReason); err != nil {
+			return err
+		}
+	}
+	for _, usage := range providerUsage {
+		if usage.Requests == 0 && usage.BudgetBlocked == 0 {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.provider_usage
+			(run_id,source_code,provider,requests_count,success_count,failure_count,budget_blocked_count,browser_ms)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			r.id, r.source, usage.Provider, usage.Requests, usage.Succeeded, usage.Failed, usage.BudgetBlocked, usage.BrowserMS); err != nil {
 			return err
 		}
 	}

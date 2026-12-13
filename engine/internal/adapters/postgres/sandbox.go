@@ -16,14 +16,20 @@ type sandboxAggregate struct {
 func aggregateFixture(counts any, jobs []domain.NormalizedJobPosting) sandboxAggregate {
 	out := sandboxAggregate{
 		Counts: counts, Observed: make(map[string]int),
-		Groups: map[string]map[string]int{"sectors": {}, "occupations": {}, "skills": {}},
+		Groups: map[string]map[string]int{"regions": {}, "sectors": {}, "occupations": {}, "skills": {}},
 	}
 	for _, job := range jobs {
 		for field, evidence := range job.Provenance {
+			if field == "company" || field == "canonical_url" {
+				continue
+			}
 			out.Observed[field] += 0
 			if evidence.State == domain.Observed || evidence.State == domain.Inferred {
 				out.Observed[field]++
 			}
+		}
+		if job.Region != nil {
+			out.Groups["regions"][*job.Region]++
 		}
 		if job.Sector != nil {
 			out.Groups["sectors"][*job.Sector]++

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +26,21 @@ type ingestionOptions struct {
 	timeout                    time.Duration
 }
 
+type minimizationMetrics struct {
+	Provider            string         `json:"provider"`
+	StrippedFieldsTotal int            `json:"stripped_fields_total"`
+	PIIRedactionsTotal  int            `json:"pii_redactions_total"`
+	PrivacyValidated    int            `json:"privacy_validated"`
+	PrivacyRejected     int            `json:"privacy_rejected"`
+	StrippedByField     map[string]int `json:"stripped_by_field,omitempty"`
+}
+
+type dedupMetrics struct {
+	Unique                   int `json:"unique"`
+	ExactDuplicates          int `json:"exact_duplicates"`
+	UncertainSemanticMatches int `json:"uncertain_semantic_matches"`
+}
+
 type metrics struct {
 	States           map[string]map[domain.State]int `json:"field_states,omitempty"`
 	ArtifactBytes    int                             `json:"artifact_bytes,omitempty"`
@@ -34,6 +50,8 @@ type metrics struct {
 	Duplicates       int                             `json:"duplicates"`
 	ProcessingErrors int                             `json:"processing_errors"`
 	Complete         map[string]int                  `json:"field_completeness"`
+	Minimization     *minimizationMetrics            `json:"minimization,omitempty"`
+	Dedup            *dedupMetrics                   `json:"dedup,omitempty"`
 }
 
 type result struct {
@@ -41,6 +59,7 @@ type result struct {
 	metrics              metrics
 	artifact, quarantine string
 	issues               []postgres.Issue
+	providerUsage        []ports.UsageSnapshot
 }
 
 func runFixtures(ctx context.Context, name string, cfg config, options ingestionOptions, logger *slog.Logger) int {
@@ -131,7 +150,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 	finishCtx, stop := context.WithTimeout(context.WithoutCancel(parent), 5*time.Second)
 	defer stop()
 	defer run.Close(finishCtx)
-	if finishErr := run.Finish(finishCtx, status, out.metrics, out.artifact, out.quarantine, out.issues, out.jobs); finishErr != nil {
+	if finishErr := run.Finish(finishCtx, status, out.metrics, out.artifact, out.quarantine, out.issues, out.jobs, out.providerUsage); finishErr != nil {
 		return errors.New("run_finalize_failed")
 	}
 	logger.Info("fixture run recorded", "status", status, "metrics", out.metrics, "artifact", out.artifact, "quarantine", out.quarantine)
@@ -146,8 +165,11 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 	if err != nil {
 		return errors.New("checkpoint_read_failed")
 	}
+	usage := ports.UsageSnapshot{Provider: "fixture"}
+	minStats := &minimizationMetrics{Provider: "fixture", StrippedByField: make(map[string]int)}
 	for pageCount := 0; !cp.Done; pageCount++ {
 		if opts.maxPages > 0 && pageCount == opts.maxPages {
+			out.providerUsage = []ports.UsageSnapshot{usage}
 			return errPaused
 		}
 		var page ports.Page
@@ -156,26 +178,42 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 			page, err = adapter.Discover(ctx, cp.Cursor)
 			return err
 		}); err != nil {
+			usage.Failed++
+			out.providerUsage = []ports.UsageSnapshot{usage}
 			return errors.New("fixture_discovery_failed")
 		}
 		if !page.Done && page.NextCheckpoint == cp.Cursor {
+			out.providerUsage = []ports.UsageSnapshot{usage}
 			return errors.New("checkpoint_did_not_advance")
 		}
 		var postings []postgres.Posting
 		seen := make(map[string]bool)
 		current := out.metrics
+		current.Minimization = minStats
 		for _, ref := range page.References {
+			usage.Requests++
 			var payload []byte
 			if err := retry(ctx, opts.retries, func() error {
 				var err error
 				payload, err = adapter.Retrieve(ctx, ref)
 				return err
 			}); err != nil {
+				usage.Failed++
+				out.providerUsage = []ports.UsageSnapshot{usage}
 				return errors.New("fixture_retrieval_failed")
 			}
+			usage.Succeeded++
 			raw := adapter.Parse(ref, payload)
+			// Discard raw payload immediately after transient minimization.
+			payload = nil
+			minStats.StrippedFieldsTotal += len(raw.Minimization.StrippedFields)
+			minStats.PIIRedactionsTotal += raw.Minimization.PIIRedactions
+			for _, field := range raw.Minimization.StrippedFields {
+				minStats.StrippedByField[field]++
+			}
 			exists, err := run.Exists(ctx, raw.ID)
 			if err != nil {
+				out.providerUsage = []ports.UsageSnapshot{usage}
 				return errors.New("posting_lookup_failed")
 			}
 			current.Total++
@@ -200,10 +238,12 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 		}
 		cp.Cursor, cp.Done = page.NextCheckpoint, page.Done
 		if err := run.CommitPage(ctx, cp, postings, current); err != nil {
+			out.providerUsage = []ports.UsageSnapshot{usage}
 			return errors.New("page_commit_failed")
 		}
 		out.metrics = current
 	}
+	out.providerUsage = []ports.UsageSnapshot{usage}
 	return nil
 }
 
@@ -219,7 +259,23 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 	if err != nil {
 		return errors.New("postings_read_failed")
 	}
-	out.metrics = metrics{Total: len(postings) + cp.Duplicates, Duplicates: cp.Duplicates, Complete: make(map[string]int), States: make(map[string]map[domain.State]int)}
+	exactKnown, semanticKnown, err := run.KnownFingerprints(ctx)
+	if err != nil {
+		return errors.New("fingerprints_read_failed")
+	}
+	seenExact := make(map[string]bool)
+	seenSemantic := make(map[string]bool)
+
+	minStats := &minimizationMetrics{Provider: "fixture", StrippedByField: make(map[string]int)}
+	dedupStats := &dedupMetrics{}
+	out.metrics = metrics{
+		Total:        len(postings) + cp.Duplicates,
+		Duplicates:   cp.Duplicates,
+		Complete:     make(map[string]int),
+		States:       make(map[string]map[domain.State]int),
+		Minimization: minStats,
+		Dedup:        dedupStats,
+	}
 	jobs := make([]domain.NormalizedJobPosting, 0, len(postings))
 	for _, posting := range postings {
 		var data []byte
@@ -235,11 +291,36 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 			out.reject(posting.ID, "invalid_bronze_contract")
 			continue
 		}
+		minStats.StrippedFieldsTotal += len(raw.Minimization.StrippedFields)
+		minStats.PIIRedactionsTotal += raw.Minimization.PIIRedactions
+		for _, field := range raw.Minimization.StrippedFields {
+			minStats.StrippedByField[field]++
+		}
+		if raw.Minimization.Provider != "" {
+			minStats.Provider = raw.Minimization.Provider
+		}
 		job, err := domain.Normalize(raw, posting.CollectedAt)
 		if err != nil {
+			if strings.HasPrefix(err.Error(), "privacy_violation_") {
+				minStats.PrivacyRejected++
+			}
 			out.reject(posting.ID, err.Error())
 			continue
 		}
+		minStats.PrivacyValidated++
+		if exactKnown[job.ContentFingerprint] || seenExact[job.ContentFingerprint] {
+			job.DedupStatus = domain.DedupExactDuplicate
+			dedupStats.ExactDuplicates++
+		} else if semanticKnown[job.SemanticSignature] || seenSemantic[job.SemanticSignature] {
+			job.DedupStatus = domain.DedupUncertainSemantic
+			dedupStats.UncertainSemanticMatches++
+		} else {
+			job.DedupStatus = domain.DedupUnique
+			dedupStats.Unique++
+		}
+		seenExact[job.ContentFingerprint] = true
+		seenSemantic[job.SemanticSignature] = true
+
 		jobs = append(jobs, job)
 		out.metrics.Valid++
 		for field, provenance := range job.Provenance {
@@ -284,7 +365,8 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 
 func (out *result) reject(id, reason string) {
 	out.metrics.Invalid++
-	out.issues = append(out.issues, postgres.Issue{ID: id, Reason: reason})
+	safeID, _ := domain.ScrubPII(id)
+	out.issues = append(out.issues, postgres.Issue{ID: safeID, Reason: reason})
 }
 
 func retry(ctx context.Context, retries int, operation func() error) error {

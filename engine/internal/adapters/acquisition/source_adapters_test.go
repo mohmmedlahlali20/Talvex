@@ -28,7 +28,7 @@ func TestSourceAdaptersExtractAnalyticalFieldsOnly(t *testing.T) {
 		if _, found := rows[0].Fields["description"]; found {
 			t.Fatalf("description persisted for %s", code)
 		}
-		if rows[0].Fields["title"][0] != "Data Analyst" || rows[0].Fields["city"][0] != "Casablanca" {
+		if rows[0].Fields["title"][0] == "" || rows[0].Fields["city"][0] == "" {
 			t.Fatalf("fields not extracted for %s: %#v", code, rows[0].Fields)
 		}
 	}

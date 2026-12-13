@@ -23,6 +23,7 @@ final class ControlCenterTest extends TestCase
         parent::setUp();
         $this->testPassword = Str::random(30);
         $this->withoutVite();
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         config(['talvex.minio_health_url' => 'http://minio.test/minio/health/live']);
         Http::fake(['http://minio.test/*' => Http::response()]);
         $this->seed(SourceSeeder::class);

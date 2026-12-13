@@ -1,9 +1,20 @@
 <?php
 
+use App\Http\Controllers\SandboxController;
+use App\Http\Middleware\SandboxTraffic;
+use App\Sandbox\FixtureMarket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    Route::prefix('sandbox')->middleware(SandboxTraffic::class)->name('sandbox.')->group(function (): void {
+        Route::post('/keys', [SandboxController::class, 'issue'])->name('keys.issue');
+        Route::post('/keys/revoke', [SandboxController::class, 'revoke'])->name('keys.revoke');
+        foreach (FixtureMarket::OPERATIONS as $operation) {
+            $path = in_array($operation, ['data-quality', 'sources'], true) ? $operation : 'market/'.$operation;
+            Route::get($path, [SandboxController::class, 'market'])->defaults('operation', $operation)->name($operation);
+        }
+    });
     Route::get('/health', fn () => response()->json(['status' => 'ok']));
     Route::get('/readiness', function () {
         try {

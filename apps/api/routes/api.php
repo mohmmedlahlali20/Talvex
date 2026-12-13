@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\MarketController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Middleware\SandboxTraffic;
+use App\Market\LiveMarket;
 use App\Sandbox\FixtureMarket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +15,11 @@ Route::prefix('v1')->group(function (): void {
         foreach (FixtureMarket::OPERATIONS as $operation) {
             $path = in_array($operation, ['data-quality', 'sources'], true) ? $operation : 'market/'.$operation;
             Route::get($path, [SandboxController::class, 'market'])->defaults('operation', $operation)->name($operation);
+        }
+    });
+    Route::prefix('market')->name('market.')->group(function (): void {
+        foreach (LiveMarket::OPERATIONS as $operation) {
+            Route::get($operation, [MarketController::class, 'show'])->defaults('operation', $operation)->name($operation);
         }
     });
     Route::get('/health', fn () => response()->json(['status' => 'ok']));

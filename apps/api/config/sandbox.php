@@ -9,5 +9,6 @@ return [
     'global_per_day' => (int) env('SANDBOX_GLOBAL_PER_DAY', 5000),
     'expires_days' => (int) env('SANDBOX_EXPIRES_DAYS', 30),
     'max_request_bytes' => (int) env('SANDBOX_MAX_REQUEST_BYTES', 1024),
+    'min_group_size' => (int) env('SANDBOX_MIN_GROUP_SIZE', 3),
     'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('SANDBOX_TRUSTED_PROXIES', ''))))),
 ];

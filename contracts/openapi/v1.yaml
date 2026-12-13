@@ -29,6 +29,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/market/overview:
+    get:
+      operationId: liveMarketOverview
+      summary: Get aggregated live labor market overview (synthetic=false)
+      responses:
+        '200':
+          description: Aggregated live market overview.
+        '503':
+          description: No authorized live market aggregates are currently published.
+  /api/v1/market/regions:
+    get:
+      operationId: liveMarketRegions
+      summary: Get aggregated live demand by Moroccan region (k-anonymous groups >= 5)
+      responses:
+        '200':
+          description: Aggregated live region counts.
+        '422':
+          description: Granular or undocumented filters rejected.
+        '503':
+          description: Live market unavailable.
+  /api/v1/market/sectors:
+    get:
+      operationId: liveMarketSectors
+      summary: Get aggregated live demand by sector (k-anonymous groups >= 5)
+      responses:
+        '200':
+          description: Aggregated live sector counts.
+        '422':
+          description: Granular or undocumented filters rejected.
+        '503':
+          description: Live market unavailable.
+  /api/v1/market/skills:
+    get:
+      operationId: liveMarketSkills
+      summary: Get aggregated live demand by skill (k-anonymous groups >= 5)
+      responses:
+        '200':
+          description: Aggregated live skill counts.
+        '422':
+          description: Granular or undocumented filters rejected.
+        '503':
+          description: Live market unavailable.
+  /api/v1/market/occupations:
+    get:
+      operationId: liveMarketOccupations
+      summary: Get aggregated live demand by occupation (k-anonymous groups >= 5)
+      responses:
+        '200':
+          description: Aggregated live occupation counts.
+        '422':
+          description: Granular or undocumented filters rejected.
+        '503':
+          description: Live market unavailable.
 components:
   schemas:
     Status:

@@ -10,16 +10,26 @@ final class FixtureMarket
 
     public const OPERATIONS = ['overview', 'regions', 'sectors', 'skills', 'occupations', 'data-quality', 'sources'];
 
+    private const PROHIBITED_FIELDS = [
+        'company', 'canonical_url', 'description', 'raw_payload',
+        'email', 'phone', 'recruiter', 'company_logo',
+    ];
+
     public function read(string $operation, int $page, int $perPage): array
     {
         $snapshots = DB::table('analytics.sandbox_fixture_snapshots')
             ->join('ingestion.sources as source', 'source.code', '=', 'sandbox_fixture_snapshots.source_code')
             ->where('stream', self::VERSION)->orderBy('source_code')
             ->get(['source_code', 'artifact_key', 'aggregate']);
+        $minGroupSize = max(1, (int) config('sandbox.min_group_size', 3));
         $meta = [
-            'environment' => 'sandbox', 'synthetic' => true, 'dataset_version' => self::VERSION,
+            'environment' => 'sandbox',
+            'synthetic' => true,
+            'data_classification' => 'synthetic_fixture',
+            'dataset_version' => self::VERSION,
             'snapshot' => $snapshots->isEmpty() ? null : substr(hash('sha256', $snapshots->pluck('artifact_key')->join('|')), 0, 24),
             'sample_size' => null,
+            'min_group_size' => $minGroupSize,
             'limitations' => ['These fixtures are synthetic and do not represent current Moroccan labor market activity.'],
         ];
         if ($snapshots->isEmpty() && $operation !== 'sources') {
@@ -35,6 +45,9 @@ final class FixtureMarket
                 $counts[$name] = $count + ($aggregate['counts'][$name] ?? 0);
             }
             foreach ($aggregate['observed_fields'] as $name => $count) {
+                if (in_array($name, self::PROHIBITED_FIELDS, true)) {
+                    continue;
+                }
                 $fields[$name] = ($fields[$name] ?? 0) + $count;
             }
             foreach ($aggregate['groups'][$operation] ?? [] as $name => $count) {
@@ -74,20 +87,31 @@ final class FixtureMarket
 
             return $this->paginate($rows, $page, $perPage, $meta);
         }
-        if ($operation === 'regions') {
-            $meta['limitations'][] = 'The fixture contract has no verified region field. City names are not substituted for regions.';
-            $meta['known_count'] = 0;
+
+        $field = ['regions' => 'region', 'sectors' => 'sector', 'occupations' => 'occupation', 'skills' => 'skills'][$operation];
+        $meta['known_count'] = $fields[$field] ?? 0;
+        if ($operation === 'regions' && $meta['known_count'] === 0 && $groups === []) {
+            $meta['limitations'][] = 'No region counts are populated in the current snapshot.';
         } else {
-            $field = ['sectors' => 'sector', 'occupations' => 'occupation', 'skills' => 'skills'][$operation];
-            $meta['known_count'] = $fields[$field] ?? 0;
             $meta['limitations'][] = 'Missing or unresolved values are excluded from groups and reflected in the sample denominator.';
-            if ($operation === 'skills') {
-                $meta['limitations'][] = 'A posting may contribute to more than one skill.';
-            }
         }
+        if ($operation === 'skills') {
+            $meta['limitations'][] = 'A posting may contribute to more than one skill.';
+        }
+
         $rows = [];
+        $suppressed = 0;
         foreach ($groups as $name => $count) {
+            if ($count < $minGroupSize) {
+                $suppressed++;
+
+                continue;
+            }
             $rows[] = ['value' => (string) $name, 'count' => $count];
+        }
+        $meta['suppressed_groups'] = $suppressed;
+        if ($suppressed > 0) {
+            $meta['limitations'][] = "Groups with fewer than {$minGroupSize} postings are suppressed to prevent individual posting reconstruction.";
         }
         usort($rows, fn (array $a, array $b): int => ($b['count'] <=> $a['count']) ?: strcmp($a['value'], $b['value']));
 

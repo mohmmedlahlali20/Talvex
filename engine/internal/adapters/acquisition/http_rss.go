@@ -21,6 +21,7 @@ type DirectHTTPProvider struct {
 	client *http.Client
 	guard  *Guard
 }
+
 func NewDirectHTTPProvider(budget BudgetConfig, client *http.Client) *DirectHTTPProvider {
 	if client == nil {
 		client = &http.Client{}
@@ -189,4 +190,3 @@ func parseRSSDate(value string) string {
 	}
 	return ""
 }
-

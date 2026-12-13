@@ -243,4 +243,3 @@ func TestDirectHTTPAndRSSSanitizeTransiently(t *testing.T) {
 		t.Fatalf("http provider failed: %+v, err=%v", httpResp, err)
 	}
 }
-

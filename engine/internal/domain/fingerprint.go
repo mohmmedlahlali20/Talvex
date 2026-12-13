@@ -98,4 +98,3 @@ func ComputeFingerprints(job NormalizedJobPosting) (contentFingerprint, semantic
 
 	return contentFingerprint, semanticSignature
 }
-

@@ -1,0 +1,666 @@
+[
+  {
+    "source_code": "SRC-01",
+    "status": "RESTRICTED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Moroccan job board across industries. Existing assessment did not establish a language or regional inventory.",
+      "structure": "Prior review verified public listings and recruiter workflows. Pagination, source identifiers and posting-field samples were outside that review.",
+      "policy": "Existing Sprint 02 assessment carried forward. Terms restrict robots, commercial use and database extraction. Robots response was unverified in that assessment.",
+      "formats": "Public HTML. No public job API, licensed export or other structured channel verified.",
+      "cost": "Transport and maintenance unestimated until an authorized feed is supplied. License cost unknown.",
+      "blockers": [
+        "Obtain express written permission and a documented publisher feed for commercial analysis."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": null,
+        "company": null,
+        "city": null,
+        "region": null,
+        "sector": null,
+        "occupation": null,
+        "description": null,
+        "contract": null,
+        "work_mode": null,
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Official listings",
+          "url": "https://www.emploi.ma/"
+        },
+        {
+          "label": "Candidate terms",
+          "url": "https://www.emploi.ma/conditions-generales-utilisation"
+        },
+        {
+          "label": "Recruiter terms",
+          "url": "https://www.emploi.ma/conditions-generales-vente-utilisation"
+        },
+        {
+          "label": "Publisher contact",
+          "url": "https://www.emploi.ma/contact"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-02",
+    "status": "REVIEW_REQUIRED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "French and English listing interfaces. Moroccan and wider African vacancies with sector, region and professional filters.",
+      "structure": "Indexed HTML listing filters and numbered pages. The inspected detail URL contains an ID suffix and exposes title, employer, occupational category and sector. Verify ID stability and exact publication timestamp semantics with the publisher.",
+      "policy": "Publisher terms were reviewed. Robots distinguishes named agents and restricts listing routes for several. No permission for Talvex was verified.",
+      "formats": "Public HTML and a sitemap declaration. Teamtailor integration is employer posting into ReKrute. No licensed analytics export verified.",
+      "cost": "Low transport for a publisher feed. HTML maintenance medium to high due to route and filter churn. License cost unknown.",
+      "blockers": [
+        "Confirm permitted access, commercial use, identifier contract and refresh cadence in writing."
+      ],
+      "fields": {
+        "external_id": "structured",
+        "title": "structured",
+        "company": "structured",
+        "city": "structured",
+        "region": "inference",
+        "sector": "structured",
+        "occupation": "structured",
+        "description": "extraction",
+        "contract": null,
+        "work_mode": null,
+        "experience": "extraction",
+        "education": "extraction",
+        "skills": "extraction",
+        "languages": null,
+        "salary": null,
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Official website",
+          "url": "https://www.rekrute.com/"
+        },
+        {
+          "label": "Filtered listings",
+          "url": "https://www.rekrute.com/en/offres.html?contractType=7&o=1&p=4&recruiterId=3292&s=1"
+        },
+        {
+          "label": "User terms",
+          "url": "https://www.rekrute.com/conditions-utilisation.html"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.rekrute.com/robots.txt"
+        },
+        {
+          "label": "Job detail sample",
+          "url": "https://www.rekrute.com/fr/offre-emploi-consultant-rh-experimente-hf-recrutement-rekrute-casablanca-177567.html"
+        },
+        {
+          "label": "Employer posting integration",
+          "url": "https://www.rekrute.com/fr/emplois-guide-de-multidiffusion-de-vos-offres-demploi-sur-rekrute-depuis-teamtailor-conseils-carriere-6753.html"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-03",
+    "status": "RESTRICTED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Moroccan multi-category classifieds with city-based offer pages. French sample across employment categories.",
+      "structure": "Numeric announcement ID in the detail URL. Structured labels in one public detail and indexed city lists. Robots mentions pge pagination. A stated start date does not establish publication or expiry.",
+      "policy": "Wildcard robots rule disallows all paths. Publisher terms address job classifieds. No authorized commercial feed was verified.",
+      "formats": "Public HTML listing and detail evidence. No approved JSON, RSS or export verified.",
+      "cost": "Low transport for a licensed feed. HTML extraction would have medium maintenance and contact-data filtering. License cost unknown.",
+      "blockers": [
+        "Publisher must authorize a separate feed or another explicit collection method."
+      ],
+      "fields": {
+        "external_id": "structured",
+        "title": "structured",
+        "company": null,
+        "city": "structured",
+        "region": "inference",
+        "sector": "structured",
+        "occupation": "structured",
+        "description": "extraction",
+        "contract": "structured",
+        "work_mode": null,
+        "experience": null,
+        "education": "structured",
+        "skills": null,
+        "languages": null,
+        "salary": "structured",
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Official website",
+          "url": "https://www.marocannonces.com/"
+        },
+        {
+          "label": "Casablanca employment listings",
+          "url": "https://www.marocannonces.com/maroc/offres-emploi-casablanca-b309-t563.html"
+        },
+        {
+          "label": "Job detail sample",
+          "url": "https://www.marocannonces.com/categorie/309/Offres-emploi/annonce/10435800/Technicien-Process.html"
+        },
+        {
+          "label": "Terms of use",
+          "url": "https://www.marocannonces.com/conditions-utilisation.html"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.marocannonces.com/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-04",
+    "status": "UNAVAILABLE",
+    "method": "Unavailable pending permission",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "National employment agency. Current vacancy coverage, source languages and field availability were not independently verified.",
+      "structure": "Legacy SIGEC route identified. Legacy domain robots request redirected to the newer domain homepage. Neither a stable current vacancy surface nor detail pagination could be verified.",
+      "policy": "Current vacancy-specific terms, robots directives and commercial reuse policy were not verified.",
+      "formats": "Legacy HTML path known. No usable current jobs API, open dataset, RSS or partner export verified.",
+      "cost": "Unknown until the agency confirms the endpoint, terms and data contract.",
+      "blockers": [
+        "Confirm current official vacancy endpoint and request a documented dataset with commercial reuse terms."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": null,
+        "company": null,
+        "city": null,
+        "region": null,
+        "sector": null,
+        "occupation": null,
+        "description": null,
+        "contract": null,
+        "work_mode": null,
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Current agency website",
+          "url": "https://anapec.ma/"
+        },
+        {
+          "label": "Legacy SIGEC route",
+          "url": "https://anapec.org/sigec-app-rv/"
+        },
+        {
+          "label": "Legacy robots redirect",
+          "url": "https://anapec.org/robots.txt"
+        },
+        {
+          "label": "Public administration directory",
+          "url": "https://www.emploi-public.ma/fr/administration/anpec"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-05",
+    "status": "PARTNERSHIP_REQUIRED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Moroccan public-sector competitions. French and Arabic portal materials, with hiring region and institutional organizer on detail pages.",
+      "structure": "Public HTML catalogue and UUID detail links. Labelled competition code, organizer, region, publication date and application deadline. Representative PDF opening orders exist. Pagination mechanics not verified.",
+      "policy": "Legal notice limits the portal to personal information use and requires written consent for protected content reuse. Wildcard robots disallows competition download routes.",
+      "formats": "HTML and PDF opening orders verified. No licensed vacancy open dataset verified. Prefer official structured export over PDF parsing.",
+      "cost": "Low for structured export. Medium to high for bilingual PDF extraction and potential OCR. License cost unknown.",
+      "blockers": [
+        "Obtain written consent and a vacancy-only export. Keep applicant lists and related personal data outside scope."
+      ],
+      "fields": {
+        "external_id": "structured",
+        "title": "structured",
+        "company": "structured",
+        "city": "extraction",
+        "region": "structured",
+        "sector": null,
+        "occupation": "structured",
+        "description": "extraction",
+        "contract": "structured",
+        "work_mode": null,
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": "structured",
+        "expires": "structured"
+      },
+      "evidence": [
+        {
+          "label": "Official competition catalogue",
+          "url": "https://www.emploi-public.ma/fr/concours-liste"
+        },
+        {
+          "label": "Competition detail sample",
+          "url": "https://www.emploi-public.ma/fr/concours/details/1c5267c5-e716-4ca6-ac5f-a816ce804b8c"
+        },
+        {
+          "label": "Official legal notice",
+          "url": "https://www.emploi-public.ma/fr/content/mention-legale"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.emploi-public.ma/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-06",
+    "status": "RESTRICTED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Morocco job search across employers and sectors. French and English search interfaces documented by indexed pages. Casablanca sample.",
+      "structure": "Indexed HTML cards show titles, employers, locations and snippets. Stable ingestion ID, full detail schema and offsets were not established. Result-page date is not a posting timestamp.",
+      "policy": "Site rules restrict automated access and commercial exploitation without permission. Country robots publishes route-level rules and does not confer Talvex rights.",
+      "formats": "HTML search view. Official Job Sync API posts jobs into Indeed. Publisher integration is not a licensed analytics export.",
+      "cost": "Integration and entitlement costs unknown. No estimate for an unsupported collector.",
+      "blockers": [
+        "Obtain written Indeed authorization for a Morocco vacancy feed and commercial analytics."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": "structured",
+        "company": "structured",
+        "city": "structured",
+        "region": "inference",
+        "sector": null,
+        "occupation": null,
+        "description": "extraction",
+        "contract": "extraction",
+        "work_mode": null,
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Morocco search sample",
+          "url": "https://ma.indeed.com/Casablanca-Maroc-emplois-emploi"
+        },
+        {
+          "label": "Morocco terms and site rules",
+          "url": "https://ma.indeed.com/legal?hl=en"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://ma.indeed.com/robots.txt"
+        },
+        {
+          "label": "Job Sync API",
+          "url": "https://docs.indeed.com/job-sync-api"
+        },
+        {
+          "label": "Publisher plugin",
+          "url": "https://docs.indeed.com/indeed-plus/publisher-js-plugin"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-07",
+    "status": "RESTRICTED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Morocco job browse page with multilingual listings. City, industry and seniority vary by listing.",
+      "structure": "Public browse cards expose job links, employers, locations and relative recency where shown. No export ID contract or pagination verified. Browse does not grant a right to query guest interfaces.",
+      "policy": "User Agreement prohibits scraping or copying service data using automated tooling. Robots is agent-specific.",
+      "formats": "Public HTML browse. Microsoft documents LinkedIn partner job-posting sync, not a Morocco jobs analytics export.",
+      "cost": "Partner integration and license costs unknown.",
+      "blockers": [
+        "Written LinkedIn data access and commercial-use agreement required."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": "structured",
+        "company": "structured",
+        "city": "extraction",
+        "region": "structured",
+        "sector": null,
+        "occupation": "extraction",
+        "description": null,
+        "contract": null,
+        "work_mode": null,
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": "structured",
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Morocco Jobs browse",
+          "url": "https://www.linkedin.com/jobs/jobs-in-morocco"
+        },
+        {
+          "label": "LinkedIn User Agreement",
+          "url": "https://www.linkedin.com/legal/user-agreement"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.linkedin.com/robots.txt"
+        },
+        {
+          "label": "Partner job-posting API",
+          "url": "https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/sync-job-postings"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-08",
+    "status": "REVIEW_REQUIRED",
+    "method": "RSS or XML feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "French editorial employment coverage across Moroccan cities and public and private sectors.",
+      "structure": "WordPress-style HTML articles with dated headlines and city/sector categories. RSS response headers verified by HEAD. Item structure, job-only scope, pagination and stable job identity remain unverified.",
+      "policy": "Robots restricts WordPress administrative, search and selected REST routes. A public feed supplies no verified commercial reuse rights.",
+      "formats": "Public HTML and a documented HTTP response with RSS XML media type. No licensed JSON or job-only feed verified.",
+      "cost": "Low XML transport cost. Medium extraction and maintenance for editorial text, multi-job articles and cross-source overlap. License cost unknown.",
+      "blockers": [
+        "Confirm ownership and commercial reuse rights, then verify whether the feed has stable IDs and job-level items."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": "structured",
+        "company": "extraction",
+        "city": "extraction",
+        "region": "inference",
+        "sector": "extraction",
+        "occupation": "extraction",
+        "description": "extraction",
+        "contract": "extraction",
+        "work_mode": null,
+        "experience": "extraction",
+        "education": "extraction",
+        "skills": null,
+        "languages": "extraction",
+        "salary": null,
+        "published": "structured",
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Official site",
+          "url": "https://www.dreamjob.ma/"
+        },
+        {
+          "label": "Employment articles",
+          "url": "https://www.dreamjob.ma/emploi"
+        },
+        {
+          "label": "RSS endpoint, headers only",
+          "url": "https://www.dreamjob.ma/feed/"
+        },
+        {
+          "label": "Publisher information",
+          "url": "https://www.dreamjob.ma/about/"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.dreamjob.ma/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-09",
+    "status": "REVIEW_REQUIRED",
+    "method": "Authorized HTML collection",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "French staffing vacancies. Sample shows construction and manufacturing among other sectors.",
+      "structure": "Tectra candidate page links to a branded talent portal. Portal HTML shows labelled metadata and description within listings. Stable detail ID, pagination and publication dates not verified.",
+      "policy": "Corporate robots returns a sitemap declaration only. Talent-host robots returned HTML, with no valid crawler directives verified. Publisher copyright notice is not a reuse grant.",
+      "formats": "Public HTML on corporate and talent hosts. No authorized feed, JSON or RSS verified.",
+      "cost": "Low HTTP transport. Medium maintenance across separate corporate and recruitment hosts. License cost unknown.",
+      "blockers": [
+        "Obtain written permission covering the talent host and verify stable vacancy IDs and dates."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": "structured",
+        "company": null,
+        "city": "extraction",
+        "region": "inference",
+        "sector": "structured",
+        "occupation": "extraction",
+        "description": "extraction",
+        "contract": "structured",
+        "work_mode": null,
+        "experience": "structured",
+        "education": "structured",
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": null,
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Corporate site",
+          "url": "https://tectra.ma/"
+        },
+        {
+          "label": "Corporate candidate page",
+          "url": "https://tectra.ma/candidature"
+        },
+        {
+          "label": "Linked talent listing portal",
+          "url": "https://talent-tectra.com/"
+        },
+        {
+          "label": "Corporate robots response",
+          "url": "https://tectra.ma/robots.txt"
+        },
+        {
+          "label": "Talent robots response",
+          "url": "https://talent-tectra.com/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-10",
+    "status": "REVIEW_REQUIRED",
+    "method": "Authorized HTML collection",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "French staffing portal with Moroccan locations and temporary and permanent placement. Verified detail sample in Casablanca.",
+      "structure": "HTML ATS list and detail route with a trailing numeric identifier. Sample exposes absolute posting and closing dates, description and profile. Paging and identifier stability across revisions unverified.",
+      "policy": "robots.txt returned HTTP 404. Applicant registration and candidate privacy materials do not authorize commercial reuse of vacancy listings.",
+      "formats": "Public ATS HTML. No documented authorized job feed, RSS or extraction API verified.",
+      "cost": "Low HTTP transport with bounded requests. Medium maintenance for variable ATS templates and field extraction. License cost unknown.",
+      "blockers": [
+        "Obtain written permission for vacancy-only acquisition and confirm paging and ID stability."
+      ],
+      "fields": {
+        "external_id": "structured",
+        "title": "structured",
+        "company": null,
+        "city": "structured",
+        "region": "inference",
+        "sector": "structured",
+        "occupation": "extraction",
+        "description": "extraction",
+        "contract": "structured",
+        "work_mode": null,
+        "experience": "structured",
+        "education": "structured",
+        "skills": "extraction",
+        "languages": null,
+        "salary": "extraction",
+        "published": "structured",
+        "expires": "structured"
+      },
+      "evidence": [
+        {
+          "label": "Official candidate site",
+          "url": "https://www.manpower-maroc.com/pages/offres-emploi"
+        },
+        {
+          "label": "ATS listing",
+          "url": "https://www.manpower-maroc.com/ats/offres"
+        },
+        {
+          "label": "ATS detail sample",
+          "url": "https://www.manpower-maroc.com/ats/offre/chargee-de-sourcing-et-de-recrutement-casa-pfHBcNXnWj3ZDYJ8Epkb/478"
+        },
+        {
+          "label": "Publisher contact",
+          "url": "https://www.manpower-maroc.com/contact"
+        },
+        {
+          "label": "Robots response",
+          "url": "https://www.manpower-maroc.com/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-11",
+    "status": "REVIEW_REQUIRED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "French internship and first-job portal across Moroccan cities and employer sectors.",
+      "structure": "Cards expose title, company, city, contract, work mode and relative publication time. Indexed detail path contains a numeric identifier. Pagination and detail-field completeness unverified.",
+      "policy": "Wildcard robots disallows API and query-string paths. No commercial acquisition permission found for the public listing surface.",
+      "formats": "Public HTML and indexed detail paths. API and sitemap routes in robots are not evidence of licensed access.",
+      "cost": "Low transport for a structured feed. Medium or higher maintenance if public pages rely on client-side rendering. License cost unknown.",
+      "blockers": [
+        "Request an authorized entry-level jobs feed and confirm stable IDs, absolute timestamps and internship date semantics."
+      ],
+      "fields": {
+        "external_id": "structured",
+        "title": "structured",
+        "company": "structured",
+        "city": "structured",
+        "region": "inference",
+        "sector": null,
+        "occupation": null,
+        "description": null,
+        "contract": "structured",
+        "work_mode": "structured",
+        "experience": null,
+        "education": null,
+        "skills": null,
+        "languages": null,
+        "salary": null,
+        "published": "structured",
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Official vacancy catalogue",
+          "url": "https://www.stagiaires.ma/stage-emploi-maroc"
+        },
+        {
+          "label": "Casablanca cards",
+          "url": "https://www.stagiaires.ma/stage-emploi-ville/casablanca"
+        },
+        {
+          "label": "Indexed detail example",
+          "url": "https://www.stagiaires.ma/stage-emploi-maroc/1102878-pricing-intern"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.stagiaires.ma/robots.txt"
+        }
+      ]
+    }
+  },
+  {
+    "source_code": "SRC-12",
+    "status": "RESTRICTED",
+    "method": "Partnership or licensed feed",
+    "assessed_on": "2026-12-13",
+    "details": {
+      "coverage": "Morocco jobs within a regional platform. English listing view with employer, city and varied industries.",
+      "structure": "Public HTML catalogue shows jobs, employers, locations, summaries and recency. Full vacancy field contract, ID stability and pagination were not verified.",
+      "policy": "Publisher limits content to personal or legitimate recruitment use without a different agreement. Robots restricts selected job query paths. Commercial analytics permission not verified.",
+      "formats": "Public HTML. Employer ATS integration documents posting; no approved analytics export verified.",
+      "cost": "License and integration costs unknown. A publisher feed would keep transport cost low.",
+      "blockers": [
+        "Obtain a dedicated licence permitting Morocco vacancy analysis and derived reporting."
+      ],
+      "fields": {
+        "external_id": null,
+        "title": "structured",
+        "company": "structured",
+        "city": "structured",
+        "region": "inference",
+        "sector": null,
+        "occupation": "extraction",
+        "description": "extraction",
+        "contract": null,
+        "work_mode": null,
+        "experience": null,
+        "education": "extraction",
+        "skills": "extraction",
+        "languages": null,
+        "salary": null,
+        "published": "structured",
+        "expires": null
+      },
+      "evidence": [
+        {
+          "label": "Morocco job listings",
+          "url": "https://www.bayt.com/en/morocco/jobs/"
+        },
+        {
+          "label": "Publisher terms",
+          "url": "https://www.bayt.com/en/pages/terms/"
+        },
+        {
+          "label": "Employer integration",
+          "url": "https://support.bayt.com/en/articles/8477996-bayt-com-integration"
+        },
+        {
+          "label": "Robots policy",
+          "url": "https://www.bayt.com/robots.txt"
+        }
+      ]
+    }
+  }
+]

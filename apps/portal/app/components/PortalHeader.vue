@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 const links = [
+  { label: 'Market insights', url: '/market-insights' },
   { label: 'Documentation', url: '/docs' },
   { label: 'Playground', url: '/playground' },
   { label: 'Pricing', url: '/pricing' },

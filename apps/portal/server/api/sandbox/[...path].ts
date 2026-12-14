@@ -1,8 +1,8 @@
 import type { H3Event } from 'h3'
 
 let cachedKey: { token: string; expiresAt: number } | null = null
-let issuingKey: Promise<string> | null = null
-let refreshingKey: Promise<string> | null = null
+let issuingKey: Promise<KeyResult> | null = null
+let refreshingKey: Promise<KeyResult> | null = null
 const readPaths = new Set(['market/overview', 'market/regions', 'market/sectors', 'market/skills', 'market/occupations', 'data-quality', 'sources'])
 
 export default defineEventHandler(async (event) => {
@@ -19,26 +19,35 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 405, statusMessage: 'Method not allowed' })
   }
 
-  const token = await getKey(event, String(config.apiOrigin))
+  const key = await getKey(event, String(config.apiOrigin))
+  if (key.failure) return key.failure.body
+  const token = key.token
   const response = await proxy(event, upstream, method, token)
   if (response.status === 401) {
     cachedKey = null
     const refreshed = await getKey(event, String(config.apiOrigin), true)
-    return (await proxy(event, upstream, method, refreshed)).body
+    if (refreshed.failure) return refreshed.failure.body
+    return (await proxy(event, upstream, method, refreshed.token)).body
   }
   return response.body
 })
 
-async function getKey(event: H3Event, origin: string, force = false): Promise<string> {
+type KeyResult = { token?: string; failure?: ProxyResponse }
+
+async function getKey(event: H3Event, origin: string, force = false): Promise<KeyResult> {
   const now = Date.now()
-  if (!force && cachedKey && cachedKey.expiresAt > now) return cachedKey.token
+  if (!force && cachedKey && cachedKey.expiresAt > now) return { token: cachedKey.token }
   if (force && refreshingKey) return refreshingKey
   issuingKey ??= (async () => {
     const response = await proxy(event, new URL('/api/v1/sandbox/keys', origin), 'POST')
+    if (response.status < 200 || response.status >= 300) return { failure: response }
     const token = (response.body?.data as { key?: string } | undefined)?.key
-    if (!token) throw createError({ statusCode: 503, statusMessage: 'Sandbox key issuance failed' })
+    if (!token) {
+      setResponseStatus(event, 502)
+      return { failure: { status: 502, body: { error: { code: 'invalid_upstream_response', message: 'Sandbox key issuance returned an invalid response.' } } } }
+    }
     cachedKey = { token, expiresAt: now + 23 * 60 * 60 * 1000 }
-    return token
+    return { token }
   })().finally(() => { issuingKey = null })
   if (force) refreshingKey = issuingKey.finally(() => { refreshingKey = null })
   return force ? refreshingKey! : issuingKey!

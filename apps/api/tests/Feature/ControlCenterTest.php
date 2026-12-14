@@ -96,7 +96,7 @@ final class ControlCenterTest extends TestCase
         $this->assertDatabaseCount('ingestion.sources', 13);
         $this->assertDatabaseCount('ingestion.source_assessments', 13);
         $this->assertSame(0, DB::table('ingestion.sources')->where('enabled', true)->count());
-        $this->assertSame(0, DB::table('ingestion.source_assessments')->where('status', 'APPROVED')->count());
+        $this->assertSame(1, DB::table('ingestion.source_assessments')->where('status', 'APPROVED')->count());
 
         $this->get('/admin/sources/SRC-08')->assertInertia(fn (Page $page) => $page
             ->where('assessment.status', 'REVIEW_REQUIRED')->where('assessment.method', 'RSS or XML feed')

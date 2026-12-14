@@ -77,13 +77,20 @@ func runFixtures(ctx context.Context, name string, cfg config, options ingestion
 
 	jobs := make(chan string, 12)
 	codes := []string{}
+	if options.source == "all" {
+		codes, err = postgres.RegisteredSources(ctx, cfg.databaseURL)
+		if err != nil {
+			logger.Error("source_registry_lookup_failed", "error", err)
+			return 1
+		}
+	}
 	if options.source == "TST01" {
 		codes = append(codes, "TST01")
 	}
 	if options.source == "WADIFA" {
 		codes = []string{"WADIFA"}
 	}
-	for i := 1; i <= 12; i++ {
+	for i := 1; i <= 12 && options.source != "all"; i++ {
 		codes = append(codes, fmt.Sprintf("SRC-%02d", i))
 	}
 	for _, code := range codes {

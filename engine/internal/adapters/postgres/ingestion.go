@@ -60,6 +60,12 @@ func (r *Run) begin(ctx context.Context, phase string) error {
 		WHERE source_code=$1 AND stream=$2 AND status='running'`, r.source, r.stream); err != nil {
 		return err
 	}
+	// A completed live checkpoint is a refresh cursor, not a permanent stop.
+	// Start the next scheduled run at page one; idempotency is enforced by source_postings.
+	if _, err := tx.Exec(ctx, `UPDATE ingestion.source_checkpoints SET cursor='1', completed=false, updated_at=now()
+		WHERE source_code=$1 AND stream=$2 AND completed=true AND stream <> 'fixture-v1'`, r.source, r.stream); err != nil {
+		return err
+	}
 	if err := tx.QueryRow(ctx, `INSERT INTO ingestion.ingestion_runs(source_code,stream,phase,status)
 		VALUES ($1,$2,$3,'running') RETURNING id`, r.source, r.stream, phase).Scan(&r.id); err != nil {
 		return err

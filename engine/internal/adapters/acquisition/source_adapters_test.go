@@ -4,7 +4,9 @@ import "testing"
 
 func TestAllRegisteredSourcesHaveAdapters(t *testing.T) {
 	for _, code := range []string{"SRC-01", "SRC-02", "SRC-03", "SRC-04", "SRC-05", "SRC-06", "SRC-07", "SRC-08", "SRC-09", "SRC-10", "SRC-11", "SRC-12", "WADIFA"} {
-		if _, ok := AdapterFor(code); !ok { t.Fatalf("adapter missing for %s", code) }
+		if _, ok := AdapterFor(code); !ok {
+			t.Fatalf("adapter missing for %s", code)
+		}
 	}
 }
 

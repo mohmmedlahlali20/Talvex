@@ -22,6 +22,7 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    output: { dir: process.env.TALVEX_NUXT_OUTPUT_DIR || '.output' },
     serverAssets: [{ baseName: 'contracts', dir: '../../contracts/openapi' }],
   },
   routeRules: {

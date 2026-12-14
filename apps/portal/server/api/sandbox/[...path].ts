@@ -56,9 +56,19 @@ async function getKey(event: H3Event, origin: string, force = false): Promise<Ke
 type ProxyResponse = { status: number; body: Record<string, unknown> | null }
 
 async function proxy(event: H3Event, url: URL, method: string, token?: string): Promise<ProxyResponse> {
-  const response = await fetch(url, {
+  // Herd registers local domains in the Windows hosts file, which the Nuxt
+  // runtime may not resolve in managed/dev shells. Keep the virtual host for
+  // Laravel routing while connecting to loopback explicitly.
+  const requestURL = new URL(url)
+  const host = requestURL.hostname
+  const headers: Record<string, string> = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  if (host === 'talvex.test') {
+    requestURL.hostname = '127.0.0.1'
+    headers.Host = host
+  }
+  const response = await fetch(requestURL, {
     method,
-    headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers,
     signal: AbortSignal.timeout(10_000),
   }).catch((error) => {
     throw createError({ statusCode: 503, statusMessage: error instanceof Error ? error.message : 'Sandbox unavailable' })

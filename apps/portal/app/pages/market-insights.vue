@@ -9,7 +9,6 @@ type ChartKind = 'bar' | 'doughnut'
 const mode = ref<'demo' | 'live'>('demo')
 const loading = ref(true)
 const error = ref('')
-const token = ref('')
 const overview = ref<ApiResponse | null>(null)
 const regions = ref<ApiResponse | null>(null)
 const sectors = ref<ApiResponse | null>(null)
@@ -25,19 +24,22 @@ const meta = computed(() => overview.value?.meta ?? sectors.value?.meta ?? {})
 const counts = computed(() => overview.value?.data as Record<string, number> | undefined)
 const sampleSize = computed(() => meta.value.sample_size ?? counts.value?.valid ?? null)
 const freshness = computed(() => meta.value.snapshot ? `Snapshot ${String(meta.value.snapshot).slice(0, 12)}` : 'Snapshot unavailable')
+function retryMessage(response: Response) {
+  const retryAfter = response.headers.get('retry-after')
+  if (!retryAfter) return 'The sandbox is temporarily rate limited.'
+  const seconds = Number(retryAfter)
+  if (!Number.isFinite(seconds)) return `The sandbox is rate limited until ${retryAfter}.`
+  const retryAt = new Date(Date.now() + seconds * 1000)
+  return `The sandbox is rate limited. Retry after ${retryAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+}
 
 async function loadDemo() {
   loading.value = true; error.value = ''
   try {
-    const issued = await api.issue()
-    if (!issued.ok) throw new Error('Sandbox key issuance is unavailable.')
-    const body = await issued.json() as { key?: string }
-    if (!body.key) throw new Error('Sandbox did not return a key.')
-    token.value = body.key
     const endpointKeys = ['overview', 'regions', 'sectors', 'occupations', 'skills', 'data-quality'] as const
     const requests = await Promise.all(endpointKeys.map(async key => {
-      const response = await api.read(key, token.value, 1, 100)
-      if (!response.ok) throw new Error(`Sandbox request failed for ${key}.`)
+      const response = await api.read(key, '', 1, 100)
+      if (!response.ok) throw new Error(response.status === 429 ? retryMessage(response) : `Sandbox request failed for ${key}.`)
       return [key, await response.json() as ApiResponse] as const
     }))
     const result = Object.fromEntries(requests)

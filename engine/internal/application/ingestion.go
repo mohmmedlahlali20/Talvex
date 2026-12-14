@@ -95,6 +95,10 @@ func runFixtures(ctx context.Context, name string, cfg config, options ingestion
 	}
 	for _, code := range codes {
 		if options.source == "all" || options.source == code {
+			if options.source == "all" && cfg.mode == "live" && cfg.sources[code] == "" {
+				logger.Warn("source_collection_skipped", "source", code, "status", "missing_endpoint_configuration")
+				continue
+			}
 			jobs <- code
 		}
 	}

@@ -82,7 +82,7 @@ final class ControlCenterTest extends TestCase
         $this->get('/admin/sources?q=emploi&priority=P0&status=disabled')->assertInertia(fn (Page $page) => $page
             ->where('rows.total', 2)->where('rows.data.0.access', 'RESTRICTED')
             ->where('rows.data.0.acquisition', 'Partnership or licensed feed')
-            ->where('rows.data.0.readiness', 'Blocked'));
+            ->where('rows.data.0.readiness', 'Access restricted'));
         $this->get('/admin/sources?q=%25')->assertInertia(fn (Page $page) => $page->where('rows.total', 0));
         $this->get('/admin/sources/SRC-01')->assertInertia(fn (Page $page) => $page->component('admin/Detail')
             ->where('assessment.status', 'RESTRICTED')->where('source.enabled', false));

@@ -71,9 +71,9 @@ final class Operations
 
     public function sources(array $filters): LengthAwarePaginator
     {
-        $latest = $this->runQuery()->selectRaw('DISTINCT ON (source_code) source_code, id, status, started_at')
+        $latest = $this->runQuery()->where('stream', '!=', 'fixture-v1')->selectRaw('DISTINCT ON (source_code) source_code, id, status, started_at')
             ->orderBy('source_code')->orderByDesc('id');
-        $records = DB::table('ingestion.source_postings')
+        $records = DB::table('ingestion.source_postings')->where('stream', '!=', 'fixture-v1')
             ->selectRaw('source_code, count(*) as records')->groupBy('source_code');
         $errors = DB::table('ingestion.ingestion_errors as e')->join('ingestion.ingestion_runs as r', 'r.id', '=', 'e.run_id')
             ->where('e.reason', '!=', 'checkpoint_saved')
@@ -86,7 +86,7 @@ final class Operations
             ->selectRaw('s.code, s.name, s.priority, s.enabled, r.id as latest_run, r.status as latest_status,
                 r.started_at as activity, coalesce(p.records, 0) as records, coalesce(e.errors, 0) as errors,
                 a.status as access, a.method as acquisition, a.assessed_on')
-            ->selectRaw("case when a.status = 'APPROVED' then 'Verified' when a.status is null then 'Unknown' else 'Blocked' end as readiness");
+            ->selectRaw("case when r.status = 'completed' then 'Reachable' when r.status = 'failed' then 'Runtime failure' when a.status in ('RESTRICTED','PARTNERSHIP_REQUIRED','UNAVAILABLE') then 'Access restricted' when s.enabled = false then 'Disabled' else 'Not tested' end as readiness");
 
         if ($search = $filters['q'] ?? null) {
             $query->where(fn (Builder $q) => $q->whereLike('s.name', self::contains($search))

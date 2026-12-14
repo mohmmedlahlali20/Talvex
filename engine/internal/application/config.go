@@ -25,7 +25,7 @@ func loadConfig() (config, error) {
 			Region:   os.Getenv("AWS_REGION"),
 		},
 	}
-	for _, code := range []string{"SRC-02", "SRC-08", "SRC-09", "SRC-10", "SRC-11", "WADIFA", "TST01"} {
+	for _, code := range []string{"SRC-01", "SRC-02", "SRC-03", "SRC-04", "SRC-05", "SRC-06", "SRC-07", "SRC-08", "SRC-09", "SRC-10", "SRC-11", "SRC-12", "WADIFA", "TST01"} {
 		cfg.sources[code] = os.Getenv("TALVEX_SOURCE_" + code + "_URL")
 	}
 	database, err := url.Parse(cfg.databaseURL)

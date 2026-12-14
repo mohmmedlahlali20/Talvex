@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -181,7 +182,7 @@ func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, 
 		if err := r.updateSandboxSnapshot(ctx, tx, artifact, metrics, jobs); err != nil {
 			return err
 		}
-		if r.source == "WADIFA" {
+		if !strings.HasPrefix(r.stream, "fixture-") {
 			if err := r.updateGoldAggregates(ctx, tx, artifact, jobs); err != nil { return err }
 		}
 	}

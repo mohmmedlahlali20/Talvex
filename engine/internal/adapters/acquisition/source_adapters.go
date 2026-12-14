@@ -134,6 +134,11 @@ func (a htmlAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
 			}
 		}
 		put("title", a.title)
+		if _, ok := fields["title"]; !ok {
+			if v, ok := s.Attr("title"); ok && strings.TrimSpace(v) != "" {
+				fields["title"] = []string{strings.TrimSpace(v)}
+			}
+		}
 		put("city", a.city)
 		put("region", a.region)
 		put("sector", a.sector)

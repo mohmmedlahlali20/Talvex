@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 
 let cachedKey: { token: string; expiresAt: number } | null = null
 let issuingKey: Promise<string> | null = null
+let refreshingKey: Promise<string> | null = null
 const readPaths = new Set(['market/overview', 'market/regions', 'market/sectors', 'market/skills', 'market/occupations', 'data-quality', 'sources'])
 
 export default defineEventHandler(async (event) => {
@@ -22,14 +23,16 @@ export default defineEventHandler(async (event) => {
   const response = await proxy(event, upstream, method, token)
   if (response.status === 401) {
     cachedKey = null
-    return proxy(event, upstream, method, await getKey(event, String(config.apiOrigin)))
+    const refreshed = await getKey(event, String(config.apiOrigin), true)
+    return (await proxy(event, upstream, method, refreshed)).body
   }
   return response.body
 })
 
-async function getKey(event: H3Event, origin: string): Promise<string> {
+async function getKey(event: H3Event, origin: string, force = false): Promise<string> {
   const now = Date.now()
-  if (cachedKey && cachedKey.expiresAt > now) return cachedKey.token
+  if (!force && cachedKey && cachedKey.expiresAt > now) return cachedKey.token
+  if (force && refreshingKey) return refreshingKey
   issuingKey ??= (async () => {
     const response = await proxy(event, new URL('/api/v1/sandbox/keys', origin), 'POST')
     const token = (response.body?.data as { key?: string } | undefined)?.key
@@ -37,7 +40,8 @@ async function getKey(event: H3Event, origin: string): Promise<string> {
     cachedKey = { token, expiresAt: now + 23 * 60 * 60 * 1000 }
     return token
   })().finally(() => { issuingKey = null })
-  return issuingKey
+  if (force) refreshingKey = issuingKey.finally(() => { refreshingKey = null })
+  return force ? refreshingKey! : issuingKey!
 }
 
 type ProxyResponse = { status: number; body: Record<string, unknown> | null }
@@ -53,6 +57,10 @@ async function proxy(event: H3Event, url: URL, method: string, token?: string): 
   const body = await response.text()
   setResponseStatus(event, response.status)
   setResponseHeaders(event, { 'content-type': response.headers.get('content-type') || 'application/json' })
+  for (const header of ['retry-after', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset', 'x-dailylimit-limit', 'x-dailylimit-remaining', 'x-dailylimit-reset']) {
+    const value = response.headers.get(header)
+    if (value) setResponseHeader(event, header, value)
+  }
   const parsed: Record<string, unknown> | null = (() => {
     try { return body ? JSON.parse(body) as Record<string, unknown> : null } catch { return { error: { message: 'Invalid upstream response' } } }
   })()

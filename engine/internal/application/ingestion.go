@@ -80,6 +80,9 @@ func runFixtures(ctx context.Context, name string, cfg config, options ingestion
 	if options.source == "TST01" {
 		codes = append(codes, "TST01")
 	}
+	if options.source == "WADIFA" {
+		codes = []string{"WADIFA"}
+	}
 	for i := 1; i <= 12; i++ {
 		codes = append(codes, fmt.Sprintf("SRC-%02d", i))
 	}

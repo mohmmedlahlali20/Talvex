@@ -22,6 +22,7 @@ class SourceSeeder extends Seeder
             ['SRC-10', 'Manpower Maroc', 'P1'],
             ['SRC-11', 'Stagiaires.ma', 'P2'],
             ['SRC-12', 'Bayt', 'P2'],
+            ['WADIFA', 'Wadifa Info public jobs API', 'P1'],
         ];
         $now = now();
         DB::table('ingestion.sources')->upsert(
@@ -36,5 +37,12 @@ class SourceSeeder extends Seeder
             ['code'],
             ['name', 'priority'],
         );
+        DB::table('ingestion.source_assessments')->upsert([[
+            'source_code' => 'WADIFA',
+            'status' => 'APPROVED',
+            'method' => 'authorized_public_api',
+            'assessed_on' => now()->toDateString(),
+            'details' => json_encode(['license' => 'CC-BY-4.0', 'commercial_use' => true, 'endpoint' => 'https://www.wadifa-info.com/api/v1/concours', 'rate_limit' => 'one request per minute']),
+        ]], ['source_code'], ['status', 'method', 'assessed_on', 'details']);
     }
 }

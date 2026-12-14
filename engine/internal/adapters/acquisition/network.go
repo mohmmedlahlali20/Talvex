@@ -29,7 +29,7 @@ func NewNetworkAdapter(provider ports.AcquisitionProvider, parser SourceAdapter,
 		return nil, errors.New("network_adapter_configuration_invalid")
 	}
 	strategy := "query_page"
-	if parser.Source() == "SRC-08" {
+	if parser.Source() == "SRC-08" || parser.Source() == "WADIFA" {
 		strategy = "single"
 	}
 	return &NetworkAdapter{provider: provider, parser: parser, policy: policy, url: endpoint, strategy: strategy, pages: map[string][]byte{}}, nil

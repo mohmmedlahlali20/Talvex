@@ -1,6 +1,7 @@
 package acquisition
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -28,11 +29,41 @@ var sourceAdapters = map[string]htmlAdapter{
 }
 
 func AdapterFor(source string) (SourceAdapter, bool) {
+	if source == "WADIFA" {
+		return wadifaAdapter{}, true
+	}
 	if source == "SRC-08" {
 		return dreamjobAdapter{}, true
 	}
 	a, ok := sourceAdapters[source]
 	return a, ok
+}
+
+type wadifaAdapter struct{}
+
+func (wadifaAdapter) Source() string { return "WADIFA" }
+func (wadifaAdapter) Discover(body []byte, page int) ([]string, error) {
+	if page != 1 { return nil, errors.New("invalid_page") }
+	rows, err := (wadifaAdapter{}).Parse(body)
+	if err != nil { return nil, err }
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows { ids = append(ids, row.ID) }
+	return ids, nil
+}
+func (wadifaAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
+	var feed struct { Items []struct {
+		ID int `json:"id"`; Grade string `json:"grade"`; Published string `json:"published"`
+	} `json:"items"` }
+	if err := json.Unmarshal(body, &feed); err != nil { return nil, errors.New("invalid_wadifa_json") }
+	if len(feed.Items) == 0 { return nil, errors.New("no_source_postings") }
+	out := make([]domain.RawJobPosting, 0, len(feed.Items))
+	for _, item := range feed.Items {
+		id := stableSourceID("WADIFA", fmt.Sprint(item.ID))
+		fields := map[string][]string{"title": {item.Grade}, "published_at": {item.Published}}
+		sanitized, report := domain.SanitizeFields(fields, nil, "wadifa-info")
+		out = append(out, domain.RawJobPosting{Version: domain.Version, Source: "WADIFA", ID: id, Fields: sanitized, Minimization: report})
+	}
+	return out, nil
 }
 func (a htmlAdapter) Source() string { return a.code }
 func (a htmlAdapter) Discover(body []byte, page int) ([]string, error) {

@@ -50,25 +50,45 @@ type wadifaAdapter struct{}
 
 func (wadifaAdapter) Source() string { return "WADIFA" }
 func (wadifaAdapter) Discover(body []byte, page int) ([]string, error) {
-	if page != 1 { return nil, errors.New("invalid_page") }
+	if page != 1 {
+		return nil, errors.New("invalid_page")
+	}
 	rows, err := (wadifaAdapter{}).Parse(body)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	ids := make([]string, 0, len(rows))
-	for _, row := range rows { ids = append(ids, row.ID) }
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
 	return ids, nil
 }
 func (wadifaAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
-	var feed struct { Items []struct {
-		ID int `json:"id"`; Grade string `json:"grade"`; Published string `json:"published"`; Deadline string `json:"deadline"`; Posts int `json:"posts"`
-	} `json:"items"` }
-	if err := json.Unmarshal(body, &feed); err != nil { return nil, errors.New("invalid_wadifa_json") }
-	if len(feed.Items) == 0 { return nil, errors.New("no_source_postings") }
+	var feed struct {
+		Items []struct {
+			ID        int    `json:"id"`
+			Grade     string `json:"grade"`
+			Published string `json:"published"`
+			Deadline  string `json:"deadline"`
+			Posts     int    `json:"posts"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &feed); err != nil {
+		return nil, errors.New("invalid_wadifa_json")
+	}
+	if len(feed.Items) == 0 {
+		return nil, errors.New("no_source_postings")
+	}
 	out := make([]domain.RawJobPosting, 0, len(feed.Items))
 	for _, item := range feed.Items {
 		id := stableSourceID("WADIFA", fmt.Sprint(item.ID))
 		fields := map[string][]string{"title": {item.Grade}, "published_at": {item.Published}}
-		if item.Deadline != "" { fields["deadline"] = []string{item.Deadline} }
-		if item.Posts > 0 { fields["vacancy_count"] = []string{fmt.Sprint(item.Posts)} }
+		if item.Deadline != "" {
+			fields["deadline"] = []string{item.Deadline}
+		}
+		if item.Posts > 0 {
+			fields["vacancy_count"] = []string{fmt.Sprint(item.Posts)}
+		}
 		sanitized, report := domain.SanitizeFields(fields, nil, "wadifa-info")
 		out = append(out, domain.RawJobPosting{Version: domain.Version, Source: "WADIFA", ID: id, Fields: sanitized, Minimization: report})
 	}

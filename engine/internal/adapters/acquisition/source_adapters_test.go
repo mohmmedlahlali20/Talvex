@@ -53,3 +53,21 @@ func TestDreamjobAdapterUsesRSSStableIDs(t *testing.T) {
 		t.Fatalf("rss privacy/id failure: %#v", rows[0])
 	}
 }
+
+func TestHTMLAdapterExtractsJobPostingJSONLD(t *testing.T) {
+	adapter, _ := AdapterFor("SRC-02")
+	html := []byte(`<script type="application/ld+json">{"@type":"JobPosting","identifier":"jp-1","title":"Analyste financier","datePosted":"2026-12-01","employmentType":"FULL_TIME","skills":"Excel, SQL","jobLocation":{"address":{"addressLocality":"Rabat","addressRegion":"Rabat-Salé-Kénitra"}},"description":"private text","hiringOrganization":{"name":"Hidden employer"}}</script>`)
+	rows, err := adapter.Parse(html)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("jsonld parse: rows=%d err=%v", len(rows), err)
+	}
+	if rows[0].Fields["title"][0] != "Analyste financier" || rows[0].Fields["city"][0] != "Rabat" {
+		t.Fatalf("missing analytical fields: %#v", rows[0].Fields)
+	}
+	if _, ok := rows[0].Fields["description"]; ok {
+		t.Fatal("description persisted")
+	}
+	if _, ok := rows[0].Fields["company"]; ok {
+		t.Fatal("company persisted")
+	}
+}

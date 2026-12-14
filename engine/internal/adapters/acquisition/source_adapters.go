@@ -151,6 +151,57 @@ func (a htmlAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
 		out = append(out, domain.RawJobPosting{Version: domain.Version, Source: a.code, ID: id, Fields: sanitized, Minimization: report})
 	})
 	if len(out) == 0 {
+		// Some public listing/detail pages expose schema.org JobPosting JSON-LD
+		// without stable card markup. Extract only analytical fields and discard
+		// employer, description, URLs, and contact data.
+		doc.Find(`script[type="application/ld+json"]`).Each(func(_ int, s *goquery.Selection) {
+			var item struct {
+				Type       string `json:"@type"`
+				Identifier string `json:"identifier"`
+				URL        string `json:"url"`
+				Title      string `json:"title"`
+				Posted     string `json:"datePosted"`
+				Employment string `json:"employmentType"`
+				Skills     string `json:"skills"`
+				Location   struct {
+					Address struct {
+						AddressLocality string `json:"addressLocality"`
+						AddressRegion   string `json:"addressRegion"`
+					} `json:"address"`
+				} `json:"jobLocation"`
+			}
+			if json.Unmarshal([]byte(strings.TrimSpace(s.Text())), &item) != nil || item.Type != "JobPosting" || item.Title == "" {
+				return
+			}
+			key := item.Identifier
+			if key == "" {
+				key = item.URL
+			}
+			if key == "" {
+				key = item.Title + item.Posted
+			}
+			id := stableSourceID(a.code, key)
+			fields := map[string][]string{"title": {item.Title}}
+			if item.Posted != "" {
+				fields["published_at"] = []string{item.Posted}
+			}
+			if item.Employment != "" {
+				fields["contract_type"] = []string{item.Employment}
+			}
+			if item.Skills != "" {
+				fields["skills"] = []string{item.Skills}
+			}
+			if item.Location.Address.AddressLocality != "" {
+				fields["city"] = []string{item.Location.Address.AddressLocality}
+			}
+			if item.Location.Address.AddressRegion != "" {
+				fields["region"] = []string{item.Location.Address.AddressRegion}
+			}
+			sanitized, report := domain.SanitizeFields(fields, nil, "jobposting-jsonld")
+			out = append(out, domain.RawJobPosting{Version: domain.Version, Source: a.code, ID: id, Fields: sanitized, Minimization: report})
+		})
+	}
+	if len(out) == 0 {
 		return nil, errors.New("no_source_postings")
 	}
 	return out, nil

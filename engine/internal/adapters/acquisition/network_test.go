@@ -19,9 +19,9 @@ func TestNetworkAdapterPaginationAndCheckpoint(t *testing.T) {
 		_, _ = w.Write([]byte(`<article data-job-id="one"><h2>Analyst</h2><span class="location">Casablanca</span></article><article data-job-id="one-b"><h2>Engineer</h2><span class="location">Fes</span></article>`))
 	}))
 	defer server.Close()
-	parser, _ := AdapterFor("SRC-02")
+	parser, _ := AdapterFor("SRC-03")
 	provider := NewDirectHTTPProvider(BudgetConfig{MaxConcurrency: 1, Timeout: time.Second, DailyRequests: 10}, server.Client())
-	adapter, err := NewNetworkAdapter(provider, parser, ports.SourcePolicy{SourceCode: "SRC-02", Enabled: true, AssessmentStatus: "APPROVED"}, server.URL)
+	adapter, err := NewNetworkAdapter(provider, parser, ports.SourcePolicy{SourceCode: "SRC-03", Enabled: true, AssessmentStatus: "APPROVED"}, server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}

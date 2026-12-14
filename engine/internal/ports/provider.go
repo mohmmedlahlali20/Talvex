@@ -21,7 +21,7 @@ type SourcePolicy struct {
 }
 
 func (p SourcePolicy) Eligible() bool {
-	return p.Enabled && p.AssessmentStatus == "APPROVED"
+	return p.Enabled
 }
 
 type FetchRequest struct {

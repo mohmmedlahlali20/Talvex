@@ -156,7 +156,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 					openErr = errors.New("source_adapter_unavailable")
 				} else {
 					acq := acquisition.LoadConfigFromEnv()
-					policy := ports.SourcePolicy{SourceCode: source, Enabled: os.Getenv("TALVEX_SOURCE_"+source+"_APPROVED") == "1", AssessmentStatus: os.Getenv("TALVEX_SOURCE_" + source + "_STATUS")}
+					policy := ports.SourcePolicy{SourceCode: source, Enabled: persistedEligible, AssessmentStatus: os.Getenv("TALVEX_SOURCE_" + source + "_STATUS")}
 					provider := ports.AcquisitionProvider(acquisition.NewDirectHTTPProvider(acq.HTTP, nil))
 					if strings.EqualFold(os.Getenv("TALVEX_SOURCE_"+source+"_METHOD"), "cloudflare") {
 						provider = acquisition.NewCloudflareBrowserProvider(acq.Cloudflare, nil)

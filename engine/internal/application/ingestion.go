@@ -187,7 +187,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 		if openErr != nil {
 			err = openErr
 		} else {
-			err = collect(ctx, run, objects, adapter, source, options, &out)
+			err = collect(ctx, run, objects, adapter, source, options, &out, cfg.mode == "live")
 		}
 	} else {
 		err = process(ctx, run, objects, source, options, &out)
@@ -215,7 +215,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 	return err
 }
 
-func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Objects, adapter ports.SourceAdapter, source string, opts ingestionOptions, out *result) error {
+func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Objects, adapter ports.SourceAdapter, source string, opts ingestionOptions, out *result, live bool) error {
 	cp, err := run.Checkpoint(ctx)
 	if err != nil {
 		return errors.New("checkpoint_read_failed")
@@ -235,6 +235,9 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 		}); err != nil {
 			usage.Failed++
 			out.providerUsage = []ports.UsageSnapshot{usage}
+			if live {
+				return errors.New("live_discovery_failed")
+			}
 			return errors.New("fixture_discovery_failed")
 		}
 		if !page.Done && page.NextCheckpoint == cp.Cursor {
@@ -255,6 +258,9 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 			}); err != nil {
 				usage.Failed++
 				out.providerUsage = []ports.UsageSnapshot{usage}
+				if live {
+					return errors.New("live_retrieval_failed")
+				}
 				return errors.New("fixture_retrieval_failed")
 			}
 			usage.Succeeded++

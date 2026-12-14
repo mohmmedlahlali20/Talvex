@@ -29,7 +29,7 @@ var sourceAdapters = map[string]htmlAdapter{
 	"SRC-06": {code: "SRC-06", card: "article[data-job-id], [data-id]", id: "data-job-id", title: "h2, h3", city: ".location, [data-location]", published: "time[datetime], time"},
 	"SRC-07": {code: "SRC-07", card: "article[data-job-id], [data-entity-urn]", id: "data-job-id", title: "h2, h3", city: ".location, [data-location]", published: "time[datetime], time"},
 	"SRC-12": {code: "SRC-12", card: "article[data-job-id], [data-offer-id]", id: "data-job-id", title: "h2, h3", city: ".location, [data-location]", published: "time[datetime], time"},
-	"SRC-02": {code: "SRC-02", card: "article[data-job-id], article[data-id]", id: "data-job-id", title: "h2, h3", city: "[data-location], .location", sector: "[data-sector], .sector", contract: "[data-contract], .contract", skills: "[data-skills], .skills", published: "time[datetime], time"},
+	"SRC-02": {code: "SRC-02", card: "article[data-job-id], article[data-id], a[href*='/offre-emploi-']", id: "href", title: "h2, h3, a", city: "[data-location], .location", sector: "[data-sector], .sector", contract: "[data-contract], .contract", skills: "[data-skills], .skills", published: "time[datetime], time"},
 	"SRC-09": {code: "SRC-09", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-city], .city", sector: "[data-sector], .sector", contract: "[data-contract], .contract", workMode: "[data-work-mode], .work-mode", published: "time[datetime], time"},
 	"SRC-10": {code: "SRC-10", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h1, h2, h3", city: "[data-location], .location", region: "[data-region], .region", contract: "[data-contract], .contract", experience: "[data-experience], .experience", education: "[data-education], .education", published: "time[datetime], time"},
 	"SRC-11": {code: "SRC-11", card: "article[data-offer-id], [data-job-id]", id: "data-offer-id", title: "h2, h3", city: "[data-city], .city", sector: "[data-sector], .sector", contract: "[data-contract], .contract", workMode: "[data-work-mode], .work-mode", languages: "[data-languages], .languages", published: "time[datetime], time"},
@@ -105,7 +105,7 @@ func (a htmlAdapter) Discover(body []byte, page int) ([]string, error) {
 	}
 	ids := []string{}
 	doc.Find(a.card).Each(func(_ int, s *goquery.Selection) {
-		if id := stableSourceID(a.code, attrAny(s, a.id, "data-id")); id != "" {
+		if id := stableSourceID(a.code, attrAny(s, a.id, "data-id", "data-job-id")); id != "" {
 			ids = append(ids, id)
 		}
 	})
@@ -121,7 +121,7 @@ func (a htmlAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
 	}
 	out := []domain.RawJobPosting{}
 	doc.Find(a.card).Each(func(_ int, s *goquery.Selection) {
-		id := stableSourceID(a.code, attrAny(s, a.id, "data-id"))
+		id := stableSourceID(a.code, attrAny(s, a.id, "data-id", "data-job-id"))
 		if id == "" {
 			return
 		}

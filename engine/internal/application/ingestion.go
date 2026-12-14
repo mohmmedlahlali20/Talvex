@@ -272,7 +272,12 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 			for _, field := range raw.Minimization.StrippedFields {
 				minStats.StrippedByField[field]++
 			}
-			exists, err := run.Exists(ctx, raw.ID)
+			data, err := json.Marshal(raw)
+			if err != nil {
+				return errors.New("bronze_encode_failed")
+			}
+			hash := domain.Hash(data)
+			exists, err := run.Exists(ctx, raw.ID, hash)
 			if err != nil {
 				out.providerUsage = []ports.UsageSnapshot{usage}
 				return errors.New("posting_lookup_failed")
@@ -284,11 +289,6 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 				continue
 			}
 			seen[raw.ID] = true
-			data, err := json.Marshal(raw)
-			if err != nil {
-				return errors.New("bronze_encode_failed")
-			}
-			hash := domain.Hash(data)
 			key := "v1/" + run.Stream() + "/" + source + "/" + hash + ".json"
 			if err := retry(ctx, opts.retries, func() error {
 				return objects.Put(ctx, "market-bronze", key, "application/json", data)

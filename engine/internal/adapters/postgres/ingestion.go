@@ -89,11 +89,11 @@ func (r *Run) Checkpoint(ctx context.Context) (Checkpoint, error) {
 	return cp, err
 }
 
-func (r *Run) Exists(ctx context.Context, id string) (bool, error) {
-	var exists bool
+func (r *Run) Exists(ctx context.Context, id, hash string) (bool, error) {
+	var unchanged bool
 	err := r.conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM ingestion.source_postings
-		WHERE source_code=$1 AND stream=$2 AND posting_id=$3)`, r.source, r.stream, id).Scan(&exists)
-	return exists, err
+		WHERE source_code=$1 AND stream=$2 AND posting_id=$3 AND content_hash=$4)`, r.source, r.stream, id, hash).Scan(&unchanged)
+	return unchanged, err
 }
 
 func (r *Run) KnownFingerprints(ctx context.Context) (map[string]bool, map[string]bool, error) {
@@ -129,7 +129,7 @@ func (r *Run) CommitPage(ctx context.Context, cp Checkpoint, postings []Posting,
 	defer tx.Rollback(ctx)
 	for _, posting := range postings {
 		if _, err := tx.Exec(ctx, `INSERT INTO ingestion.source_postings(source_code,stream,posting_id,bronze_key,content_hash)
-			VALUES ($1,$2,$3,$4,$5)`, r.source, r.stream, posting.ID, posting.Key, posting.Hash); err != nil {
+			VALUES ($1,$2,$3,$4,$5) ON CONFLICT (source_code,stream,posting_id) DO UPDATE SET bronze_key=excluded.bronze_key,content_hash=excluded.content_hash,collected_at=now()`, r.source, r.stream, posting.ID, posting.Key, posting.Hash); err != nil {
 			return err
 		}
 	}

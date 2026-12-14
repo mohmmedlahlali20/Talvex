@@ -145,7 +145,7 @@ func runSource(parent context.Context, cfg config, options ingestionOptions, obj
 	defer cancel()
 	runStream := stream
 	if cfg.mode == "live" {
-		runStream = "wadifa-v1"
+		runStream = strings.ToLower(source) + "-v1"
 	}
 	run, err := postgres.BeginRun(ctx, cfg.databaseURL, source, runStream, phase)
 	if err != nil {

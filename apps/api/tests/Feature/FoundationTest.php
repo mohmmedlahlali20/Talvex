@@ -35,8 +35,8 @@ class FoundationTest extends TestCase
         $this->seed(SourceSeeder::class);
         $this->seed(SourceSeeder::class);
 
-        $this->assertDatabaseCount('ingestion.sources', 12);
-        $this->assertSame(12, DB::table('ingestion.sources')->where('enabled', false)->count());
+        $this->assertDatabaseCount('ingestion.sources', 13);
+        $this->assertSame(13, DB::table('ingestion.sources')->where('enabled', false)->count());
         $this->assertSame('vector', DB::selectOne("SELECT pg_typeof('[1,2]'::vector)::text AS type")->type);
     }
 }

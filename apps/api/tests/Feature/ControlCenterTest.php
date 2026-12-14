@@ -64,7 +64,7 @@ final class ControlCenterTest extends TestCase
         $this->runRow('other-v1', 100);
 
         $this->get('/admin')->assertInertia(fn (Page $page) => $page->component('admin/Overview')
-            ->where('overview.registered', 12)->where('overview.enabled', 0)
+            ->where('overview.registered', 13)->where('overview.enabled', 0)
             ->where('overview.silver', 2)->where('overview.quarantined', 1)
             ->where('overview.completeness', 50)->where('overview.success', 100)
             ->where('checks.2.status', 'Available'));
@@ -78,7 +78,7 @@ final class ControlCenterTest extends TestCase
     {
         $this->actingAs($this->admin());
         $this->get('/admin/sources?page=2')->assertInertia(fn (Page $page) => $page->component('admin/Listing')
-            ->where('rows.total', 12)->where('rows.current_page', 2)->has('rows.data', 2));
+            ->where('rows.total', 13)->where('rows.current_page', 2)->has('rows.data', 3));
         $this->get('/admin/sources?q=emploi&priority=P0&status=disabled')->assertInertia(fn (Page $page) => $page
             ->where('rows.total', 2)->where('rows.data.0.access', 'RESTRICTED')
             ->where('rows.data.0.acquisition', 'Partnership or licensed feed')
@@ -93,7 +93,7 @@ final class ControlCenterTest extends TestCase
         $this->actingAs($this->admin());
         $this->seed(SourceAssessmentSeeder::class);
 
-        $this->assertDatabaseCount('ingestion.sources', 12);
+        $this->assertDatabaseCount('ingestion.sources', 13);
         $this->assertDatabaseCount('ingestion.source_assessments', 12);
         $this->assertSame(0, DB::table('ingestion.sources')->where('enabled', true)->count());
         $this->assertSame(0, DB::table('ingestion.source_assessments')->where('status', 'APPROVED')->count());

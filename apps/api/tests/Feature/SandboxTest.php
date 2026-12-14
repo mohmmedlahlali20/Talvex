@@ -38,7 +38,7 @@ final class SandboxTest extends TestCase
         $this->assertStringNotContainsString('127.0.0.1', DB::table('commercial.sandbox_counters')->pluck('bucket')->join(' '));
 
         $this->withToken($issued['key'])->getJson('/api/v1/sandbox/sources?per_page=2')
-            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('meta.pagination.total', 12)
+            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('meta.pagination.total', 13)
             ->assertJsonPath('meta.dataset_version', 'fixture-v1')->assertJsonPath('data.0.live_enabled', false)
             ->assertDontSee($issued['key'])->assertDontSee($key->token_hash);
     }

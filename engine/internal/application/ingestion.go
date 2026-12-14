@@ -132,7 +132,9 @@ var errPaused = errors.New("checkpoint_saved")
 func runSource(parent context.Context, cfg config, options ingestionOptions, objects *objectstorage.Objects, phase, source string, logger *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(parent, options.timeout)
 	defer cancel()
-	run, err := postgres.BeginRun(ctx, cfg.databaseURL, source, stream, phase)
+	runStream := stream
+	if cfg.mode == "live" { runStream = "wadifa-v1" }
+	run, err := postgres.BeginRun(ctx, cfg.databaseURL, source, runStream, phase)
 	if err != nil {
 		return errors.New("run_start_failed_or_source_busy")
 	}
@@ -268,7 +270,7 @@ func collect(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 				return errors.New("bronze_encode_failed")
 			}
 			hash := domain.Hash(data)
-			key := "v1/" + stream + "/" + source + "/" + hash + ".json"
+			key := "v1/" + run.Stream() + "/" + source + "/" + hash + ".json"
 			if err := retry(ctx, opts.retries, func() error {
 				return objects.Put(ctx, "market-bronze", key, "application/json", data)
 			}); err != nil {
@@ -386,7 +388,7 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 	if err != nil {
 		return errors.New("silver_parquet_failed")
 	}
-	silverKey := "v1/" + stream + "/" + source + "/" + domain.Hash(parquet) + ".parquet"
+	silverKey := "v1/" + run.Stream() + "/" + source + "/" + domain.Hash(parquet) + ".parquet"
 	if err := retry(ctx, opts.retries, func() error {
 		return objects.Put(ctx, "market-silver", silverKey, "application/vnd.apache.parquet", parquet)
 	}); err != nil {
@@ -397,7 +399,7 @@ func process(ctx context.Context, run *postgres.Run, objects *objectstorage.Obje
 		if err != nil {
 			return errors.New("quarantine_encode_failed")
 		}
-		key := "v1/quarantine/" + stream + "/" + source + "/" + domain.Hash(quarantine) + ".json"
+		key := "v1/quarantine/" + run.Stream() + "/" + source + "/" + domain.Hash(quarantine) + ".json"
 		if err := retry(ctx, opts.retries, func() error {
 			return objects.Put(ctx, "market-silver", key, "application/json", quarantine)
 		}); err != nil {

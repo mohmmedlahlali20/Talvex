@@ -52,7 +52,7 @@ func (wadifaAdapter) Discover(body []byte, page int) ([]string, error) {
 }
 func (wadifaAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
 	var feed struct { Items []struct {
-		ID int `json:"id"`; Grade string `json:"grade"`; Published string `json:"published"`
+		ID int `json:"id"`; Grade string `json:"grade"`; Published string `json:"published"`; Deadline string `json:"deadline"`; Posts int `json:"posts"`
 	} `json:"items"` }
 	if err := json.Unmarshal(body, &feed); err != nil { return nil, errors.New("invalid_wadifa_json") }
 	if len(feed.Items) == 0 { return nil, errors.New("no_source_postings") }
@@ -60,6 +60,8 @@ func (wadifaAdapter) Parse(body []byte) ([]domain.RawJobPosting, error) {
 	for _, item := range feed.Items {
 		id := stableSourceID("WADIFA", fmt.Sprint(item.ID))
 		fields := map[string][]string{"title": {item.Grade}, "published_at": {item.Published}}
+		if item.Deadline != "" { fields["deadline"] = []string{item.Deadline} }
+		if item.Posts > 0 { fields["vacancy_count"] = []string{fmt.Sprint(item.Posts)} }
 		sanitized, report := domain.SanitizeFields(fields, nil, "wadifa-info")
 		out = append(out, domain.RawJobPosting{Version: domain.Version, Source: "WADIFA", ID: id, Fields: sanitized, Minimization: report})
 	}

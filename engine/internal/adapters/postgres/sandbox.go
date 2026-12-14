@@ -49,7 +49,7 @@ func aggregateFixture(counts any, jobs []domain.NormalizedJobPosting) sandboxAgg
 }
 
 func (r *Run) updateSandboxSnapshot(ctx context.Context, tx pgx.Tx, artifact string, counts any, jobs []domain.NormalizedJobPosting) error {
-	if r.stream != "fixture-v1" {
+	if r.stream != "fixture-v1" || r.source == "WADIFA" {
 		return nil
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO analytics.sandbox_fixture_snapshots

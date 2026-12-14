@@ -38,6 +38,12 @@ export function useSandboxApi(options: { proxy?: boolean } = {}) {
   return {
     apiOrigin, endpoints, endpointUrl,
     read: (key: Endpoint, token: string, page?: number, perPage?: number) => request(endpointUrl(key, page, perPage), 'GET', token),
+    liveRead: (key: Endpoint, page?: number, perPage?: number) => {
+      const operation = key === 'data-quality' || key === 'sources' ? key : `market/${key}`
+      const url = new URL(`/api/market/${operation}`, 'http://nuxt.local')
+      if (page) url.searchParams.set('page', String(page)); if (perPage) url.searchParams.set('per_page', String(perPage))
+      return fetch(`${url.pathname}${url.search}`, { headers: { Accept: 'application/json' }, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+    },
     issue: () => request(new URL(proxied ? '/api/sandbox/keys' : '/api/v1/sandbox/keys', proxied ? 'http://nuxt.local' : apiOrigin.value), 'POST'),
     revoke: (token: string) => request(new URL(proxied ? '/api/sandbox/keys/revoke' : '/api/v1/sandbox/keys/revoke', proxied ? 'http://nuxt.local' : apiOrigin.value), 'POST', token),
     probe: (kind: 'health' | 'readiness') => request(new URL(`/api/v1/${kind}`, apiOrigin.value), 'GET'),

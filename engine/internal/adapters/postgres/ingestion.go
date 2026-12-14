@@ -67,6 +67,7 @@ func (r *Run) begin(ctx context.Context, phase string) error {
 }
 
 func (r *Run) Close(ctx context.Context) error { return r.conn.Close(ctx) }
+func (r *Run) Stream() string { return r.stream }
 
 func (r *Run) Checkpoint(ctx context.Context) (Checkpoint, error) {
 	var cp Checkpoint
@@ -179,6 +180,9 @@ func (r *Run) Finish(ctx context.Context, status string, metrics any, artifact, 
 		}
 		if err := r.updateSandboxSnapshot(ctx, tx, artifact, metrics, jobs); err != nil {
 			return err
+		}
+		if r.source == "WADIFA" {
+			if err := r.updateGoldAggregates(ctx, tx, artifact, jobs); err != nil { return err }
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ingestion.ingestion_runs SET status=$2,finished_at=now(),

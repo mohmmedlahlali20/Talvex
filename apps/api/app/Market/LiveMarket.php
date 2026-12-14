@@ -34,6 +34,10 @@ final class LiveMarket
             'snapshot' => substr($latest->snapshot_hash, 0, 24),
             'sample_size' => (int) $latest->sample_size,
             'min_group_size' => self::MIN_GROUP_SIZE,
+            'source' => 'Wadifa Info',
+            'license' => 'CC BY 4.0',
+            'attribution_url' => 'https://www.wadifa-info.com',
+            'coverage' => 'Moroccan public-sector recruitment notices; vacancy counts are reported separately from notice counts.',
             'limitations' => [
                 'Aggregated intelligence only. Original job postings, employers, and URLs are never exposed.',
                 'Groups smaller than '.self::MIN_GROUP_SIZE.' postings are suppressed to prevent individual posting reconstruction.',

@@ -21,7 +21,11 @@ let charts: ChartInstance[] = []
 const api = useSandboxApi({ proxy: true })
 const rows = (response: ApiResponse | null) => Array.isArray(response?.data) ? response.data as Row[] : []
 const meta = computed(() => overview.value?.meta ?? sectors.value?.meta ?? {})
-const counts = computed(() => overview.value?.data as Record<string, number> | undefined)
+const counts = computed(() => {
+  const value = overview.value?.data as Record<string, number> | undefined
+  if (!value) return value
+  return { ...value, valid: value.valid ?? value.active_postings, input_records: value.input_records ?? value.sample_size }
+})
 const sampleSize = computed(() => meta.value.sample_size ?? counts.value?.valid ?? null)
 const freshness = computed(() => meta.value.snapshot ? `Snapshot ${String(meta.value.snapshot).slice(0, 12)}` : 'Snapshot unavailable')
 function retryMessage(response: Response) {
@@ -54,6 +58,15 @@ async function loadDemo() {
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'The sandbox could not be reached.' } finally { loading.value = false }
 }
 
+async function loadLive() {
+  loading.value = true; error.value = ''
+  try {
+    const endpointKeys = ['overview', 'regions', 'sectors', 'occupations', 'skills'] as const
+    const requests = await Promise.all(endpointKeys.map(async key => { const response = await api.liveRead(key, key === 'overview' ? undefined : 1, key === 'overview' ? undefined : 50); if (!response.ok) throw new Error(`Live analytics unavailable (${response.status}).`); return [key, await response.json() as ApiResponse] as const }))
+    const result = Object.fromEntries(requests); overview.value = result.overview ?? null; regions.value = result.regions ?? null; sectors.value = result.sectors ?? null; occupations.value = result.occupations ?? null; skills.value = result.skills ?? null; await nextTick(); renderCharts()
+  } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Live analytics unavailable.' } finally { loading.value = false }
+}
+
 function renderCharts() {
   if (!import.meta.client) return
   import('echarts').then(({ init }) => {
@@ -69,7 +82,7 @@ function renderCharts() {
   })
 }
 
-function setMode(next: 'demo' | 'live') { mode.value = next; if (next === 'demo' && !overview.value) loadDemo() }
+function setMode(next: 'demo' | 'live') { mode.value = next; if (next === 'demo') loadDemo(); else loadLive() }
 onMounted(loadDemo)
 onBeforeUnmount(() => charts.forEach(chart => chart.dispose()))
 useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Moroccan labor market intelligence.' })
@@ -92,12 +105,11 @@ useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Mo
         <div class="market-brief-top"><span class="signal-dot" /> {{ mode === 'demo' ? 'Synthetic sandbox' : 'Live intelligence' }}</div>
         <strong>{{ mode === 'demo' ? '12' : '—' }}</strong>
         <span>{{ mode === 'demo' ? 'registered fixture sources' : 'live sources available' }}</span>
-        <p>{{ mode === 'demo' ? 'Aggregates only. Small groups are suppressed.' : 'Live market data is not available yet.' }}</p>
+        <p>{{ mode === 'demo' ? 'Aggregates only. Small groups are suppressed.' : 'Wadifa Info · CC BY 4.0 · Public-sector recruitment notices.' }}</p>
       </aside>
     </header>
 
-    <div v-if="mode === 'live'" class="market-unavailable panel"><CircleAlert :size="20" /><div><strong>Live mode is unavailable</strong><p>Publisher sources remain disabled until their access and analytics terms are verified. Demo mode uses synthetic fixtures only.</p></div></div>
-    <div v-else-if="error" class="market-unavailable panel"><CircleAlert :size="20" /><div><strong>Sandbox unavailable</strong><p>{{ error }}</p><Button size="sm" variant="outline" @click="loadDemo">Retry</Button></div></div>
+    <div v-if="error" class="market-unavailable panel"><CircleAlert :size="20" /><div><strong>{{ mode === 'demo' ? 'Sandbox unavailable' : 'Live analytics unavailable' }}</strong><p>{{ error }}</p><Button size="sm" variant="outline" @click="mode === 'demo' ? loadDemo() : loadLive()">Retry</Button></div></div>
     <template v-else>
       <section class="market-kpis" aria-label="Market overview">
         <div class="metric panel"><span>Valid postings</span><strong v-if="!loading">{{ counts?.valid ?? '—' }}</strong><Skeleton v-else class="metric-skeleton" /><small>After privacy validation</small></div>
@@ -106,7 +118,7 @@ useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Mo
         <div class="metric panel"><span>Dataset signal</span><strong v-if="!loading" class="metric-signal">{{ freshness }}</strong><Skeleton v-else class="metric-skeleton" /><small>Fixture snapshot</small></div>
       </section>
 
-      <section class="market-section market-section-intro"><div><p class="eyeline">WHAT THE SAMPLE SAYS</p><h2>Demand clusters by place, craft, and capability.</h2></div><p class="muted">Counts are aggregated from synthetic postings. Suppressed groups and missing values stay visible in the data-quality notes.</p></section>
+      <section class="market-section market-section-intro"><div><p class="eyeline">WHAT THE SAMPLE SAYS</p><h2>Demand clusters by place, craft, and capability.</h2></div><p class="muted">{{ mode === 'demo' ? 'Counts are aggregated from synthetic postings.' : 'Counts are aggregated from Wadifa Info public-sector recruitment notices.' }} Suppressed groups and missing values stay visible in the data-quality notes.</p></section>
       <section class="market-grid market-grid-wide">
         <article class="panel chart-panel chart-panel-wide"><header class="panel-head"><div><h3>Occupations in demand</h3><p class="chart-note">Top observed occupational groups</p></div><span class="chart-meta">Top 8</span></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.occupations" class="echart" aria-label="Occupations bar chart" /></article>
         <article class="panel chart-panel"><header class="panel-head"><div><h3>Sector mix</h3><p class="chart-note">Observed sector groups</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.sectors" class="echart echart-doughnut" aria-label="Sector distribution chart" /></article>

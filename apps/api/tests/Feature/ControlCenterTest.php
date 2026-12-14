@@ -94,7 +94,7 @@ final class ControlCenterTest extends TestCase
         $this->seed(SourceAssessmentSeeder::class);
 
         $this->assertDatabaseCount('ingestion.sources', 13);
-        $this->assertDatabaseCount('ingestion.source_assessments', 12);
+        $this->assertDatabaseCount('ingestion.source_assessments', 13);
         $this->assertSame(0, DB::table('ingestion.sources')->where('enabled', true)->count());
         $this->assertSame(0, DB::table('ingestion.source_assessments')->where('status', 'APPROVED')->count());
 

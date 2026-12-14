@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 
 useSeoMeta({ title: 'API playground' })
-const api = useSandboxApi()
+const api = useSandboxApi({ proxy: true })
 const endpoint = ref<keyof typeof api.endpoints>('overview')
 const token = ref('')
 const page = ref(1)

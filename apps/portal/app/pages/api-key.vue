@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 useSeoMeta({ title: 'Get an API key' })
 type Issued = {key:string; expires_at:string; quota: {per_minute:number; per_day:number}}
-const { issue, revoke } = useSandboxApi()
+const { issue, revoke } = useSandboxApi({ proxy: true })
 const { copy, status } = useClipboard()
 const issued = ref<Issued|null>(null)
 const revocationKey = ref('')

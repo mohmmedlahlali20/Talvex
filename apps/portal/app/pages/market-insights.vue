@@ -3,7 +3,7 @@ import { ArrowUpRight, CircleAlert, Database, LockKeyhole, RefreshCw, Sparkles }
 
 type Row = { value?: string; count?: number; field?: string; observed_or_inferred?: number; unavailable?: number }
 type ApiResponse = { data?: Record<string, unknown> | Row[]; meta?: Record<string, unknown> }
-type ChartInstance = { dispose: () => void }
+type ChartInstance = { dispose: () => void; resize: () => void }
 type ChartKind = 'bar' | 'doughnut'
 
 const mode = ref<'demo' | 'live'>('demo')
@@ -82,9 +82,11 @@ function renderCharts() {
   })
 }
 
+function resizeCharts() { charts.forEach(chart => chart.resize()) }
+
 function setMode(next: 'demo' | 'live') { mode.value = next; if (next === 'demo') loadDemo(); else loadLive() }
-onMounted(loadDemo)
-onBeforeUnmount(() => charts.forEach(chart => chart.dispose()))
+onMounted(() => { window.addEventListener('resize', resizeCharts); loadDemo() })
+onBeforeUnmount(() => { window.removeEventListener('resize', resizeCharts); charts.forEach(chart => chart.dispose()) })
 useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Moroccan labor market intelligence.' })
 </script>
 
@@ -120,12 +122,12 @@ useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Mo
 
       <section class="market-section market-section-intro"><div><p class="eyeline">WHAT THE SAMPLE SAYS</p><h2>Demand clusters by place, craft, and capability.</h2></div><p class="muted">{{ mode === 'demo' ? 'Counts are aggregated from synthetic postings.' : 'Counts are aggregated from Wadifa Info public-sector recruitment notices.' }} Suppressed groups and missing values stay visible in the data-quality notes.</p></section>
       <section class="market-grid market-grid-wide">
-        <article class="panel chart-panel chart-panel-wide"><header class="panel-head"><div><h3>Occupations in demand</h3><p class="chart-note">Top observed occupational groups</p></div><span class="chart-meta">Top 8</span></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.occupations" class="echart" aria-label="Occupations bar chart" /></article>
-        <article class="panel chart-panel"><header class="panel-head"><div><h3>Sector mix</h3><p class="chart-note">Observed sector groups</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.sectors" class="echart echart-doughnut" aria-label="Sector distribution chart" /></article>
+        <article class="panel chart-panel chart-panel-wide"><header class="panel-head"><div><h3>Occupations in demand</h3><p class="chart-note">Top observed occupational groups</p></div><span class="chart-meta">Top 8</span></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else :ref="chartRefs.occupations" class="echart" aria-label="Occupations bar chart" /></article>
+        <article class="panel chart-panel"><header class="panel-head"><div><h3>Sector mix</h3><p class="chart-note">Observed sector groups</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else :ref="chartRefs.sectors" class="echart echart-doughnut" aria-label="Sector distribution chart" /></article>
       </section>
       <section class="market-grid">
-        <article class="panel chart-panel"><header class="panel-head"><div><h3>Skills requested</h3><p class="chart-note">A posting may count across skills</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.skills" class="echart" aria-label="Skills bar chart" /></article>
-        <article class="panel chart-panel"><header class="panel-head"><div><h3>Geographic spread</h3><p class="chart-note">Morocco region coverage</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else ref="chartRefs.regions" class="echart" aria-label="Regional distribution chart" /></article>
+        <article class="panel chart-panel"><header class="panel-head"><div><h3>Skills requested</h3><p class="chart-note">A posting may count across skills</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else :ref="chartRefs.skills" class="echart" aria-label="Skills bar chart" /></article>
+        <article class="panel chart-panel"><header class="panel-head"><div><h3>Geographic spread</h3><p class="chart-note">Morocco region coverage</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else :ref="chartRefs.regions" class="echart" aria-label="Regional distribution chart" /></article>
       </section>
 
       <section class="market-grid market-grid-lower">

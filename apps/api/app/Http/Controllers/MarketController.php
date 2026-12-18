@@ -34,6 +34,27 @@ final class MarketController
         }
     }
 
+    public function weeklyComparison(): JsonResponse
+    {
+        $zone = 'Africa/Casablanca';
+        $today = now($zone)->startOfDay();
+        $currentStart = $today->copy()->startOfWeek();
+        $previousStart = $currentStart->copy()->subWeek();
+        $previousEnd = $currentStart->copy();
+        $source = DB::table('ingestion.silver_search_index')
+            ->where('privacy_validated', true)->where('dedup_status', 'unique')
+            ->whereRaw("published_at ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'")
+            ->selectRaw('count(*) filter (where published_at::date >= ? and published_at::date < ?) previous_count', [$previousStart->toDateString(), $previousEnd->toDateString()])
+            ->selectRaw('count(*) filter (where published_at::date >= ? and published_at::date <= ?) current_count', [$currentStart->toDateString(), $today->toDateString()])
+            ->first();
+        $previous = (int) ($source->previous_count ?? 0); $current = (int) ($source->current_count ?? 0);
+        $elapsed = max(1, min(7, $currentStart->diffInDays($today) + 1));
+        $comparable = (int) round($previous * $elapsed / 7);
+        $change = $comparable === 0 ? null : round(($current - $comparable) * 100 / $comparable, 1);
+        $meta = ['timezone' => $zone, 'sample_only' => true, 'excluded_unknown_dates' => true, 'minimum_group_size' => self::MIN_GROUP_SIZE];
+        return response()->json(['data' => ['previous_week' => ['start' => $previousStart->toDateString(), 'end' => $previousEnd->copy()->subDay()->toDateString(), 'count' => $previous], 'current_week' => ['start' => $currentStart->toDateString(), 'end' => $today->toDateString(), 'count' => $current], 'comparable_current_count' => $comparable, 'change_percent' => $change], 'meta' => $meta]);
+    }
+
     private function pagination(mixed $value, int $max): int
     {
         if ((! is_string($value) && ! is_int($value)) || ! preg_match('/\A[1-9][0-9]{0,3}\z/', (string) $value) || (int) $value > $max) {

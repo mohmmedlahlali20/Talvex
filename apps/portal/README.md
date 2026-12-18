@@ -18,3 +18,14 @@ Set `APP_KEY` in Laravel and run the Laravel scheduler so sandbox retention clea
 ## Verify
 
 Run `pnpm run lint`, `pnpm run typecheck`, `pnpm run contract`, and `pnpm build`. To smoke-test the built portal, start the portal and the fixture-backed Laravel server and run `node tests/browser.mjs`. Optional test variables are `TALVEX_PORTAL_URL`, `TALVEX_API_URL`, `TALVEX_CHROME`, and `TALVEX_BROWSER_SCREENSHOTS`. The smoke test issues and revokes one local key. It requires an available issuance slot. No live-source collection is involved.
+
+## Scheduled market worker
+
+The Go `market-worker` runs the configured live collector and processor under a PostgreSQL advisory lock. Set `TALVEX_MARKET_WORKER_INTERVAL=24h` (or another Go duration) and start it with the engine profile:
+
+```powershell
+$env:TALVEX_MARKET_WORKER_INTERVAL = '24h'
+docker compose --profile engine up -d market-worker
+```
+
+It skips overlapping runs, continues after source failures, and never treats fixture records as live data. Weekly comparison is available at `/api/v1/market/weekly-comparison`.

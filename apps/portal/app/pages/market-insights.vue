@@ -15,6 +15,7 @@ const sectors = ref<ApiResponse | null>(null)
 const occupations = ref<ApiResponse | null>(null)
 const skills = ref<ApiResponse | null>(null)
 const quality = ref<ApiResponse | null>(null)
+const weekly = ref<ApiResponse | null>(null)
 const chartRefs = { sectors: ref<HTMLElement | null>(null), occupations: ref<HTMLElement | null>(null), skills: ref<HTMLElement | null>(null), regions: ref<HTMLElement | null>(null) }
 let charts: ChartInstance[] = []
 
@@ -63,6 +64,8 @@ async function loadLive() {
   try {
     const endpointKeys = ['overview', 'regions', 'sectors', 'occupations', 'skills'] as const
     const requests = await Promise.all(endpointKeys.map(async key => { const response = await api.liveRead(key, key === 'overview' ? undefined : 1, key === 'overview' ? undefined : 50); if (!response.ok) throw new Error(`Live analytics unavailable (${response.status}).`); return [key, await response.json() as ApiResponse] as const }))
+    const weeklyResponse = await api.liveRead('weekly-comparison')
+    weekly.value = weeklyResponse.ok ? await weeklyResponse.json() as ApiResponse : null
     const result = Object.fromEntries(requests); overview.value = result.overview ?? null; regions.value = result.regions ?? null; sectors.value = result.sectors ?? null; occupations.value = result.occupations ?? null; skills.value = result.skills ?? null; await nextTick(); renderCharts()
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Live analytics unavailable.' } finally { loading.value = false }
 }
@@ -130,6 +133,7 @@ useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Mo
         <article class="panel chart-panel"><header class="panel-head"><div><h3>Geographic spread</h3><p class="chart-note">Morocco region coverage</p></div></header><Skeleton v-if="loading" class="chart-skeleton" /><div v-else :ref="chartRefs.regions" class="echart" aria-label="Regional distribution chart" /></article>
       </section>
 
+      <section v-if="mode === 'live' && weekly?.data" class="market-section weekly-section"><div><p class="eyeline">WEEKLY PULSE</p><h2>Current week against the prior week.</h2><p class="muted">Compared using the same elapsed days in Africa/Casablanca. Unknown publication dates and confirmed duplicates are excluded.</p></div><div class="weekly-metrics"><div class="metric panel"><span>Previous week</span><strong>{{ (weekly.data as any).previous_week?.count ?? '—' }}</strong></div><div class="metric panel"><span>Current week</span><strong>{{ (weekly.data as any).current_week?.count ?? '—' }}</strong></div><div class="metric panel"><span>Change</span><strong>{{ (weekly.data as any).change_percent == null ? '—' : `${(weekly.data as any).change_percent}%` }}</strong></div></div></section>
       <section class="market-grid market-grid-lower">
         <article class="panel insight-panel"><header class="panel-head"><div><h3>Demand over time</h3><p class="chart-note">Publication dates are not available in this snapshot</p></div></header><div class="empty-insight"><RefreshCw :size="18" /><span>Awaiting a date-complete dataset</span></div></article>
         <article class="panel insight-panel"><header class="panel-head"><div><h3>Salary insights</h3><p class="chart-note">Shown only with sufficient observations</p></div></header><div class="empty-insight"><LockKeyhole :size="18" /><span>Suppressed until the sample supports safe reporting</span></div></article>
@@ -177,6 +181,8 @@ useSeoMeta({ title: 'Market insights', description: 'Explore Talvex synthetic Mo
 .echart-doughnut { height:300px; }
 .chart-skeleton { height:300px; margin:15px; }
 .market-grid-lower { margin-top:14px; }
+.weekly-section { align-items:stretch; }
+.weekly-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .insight-panel { min-height:214px; }
 .empty-insight { min-height:140px; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--dim); font-size:.82rem; padding:20px; text-align:center; }
 .coverage-section { align-items:start; }

@@ -14,7 +14,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
-  minio:
+  minio-local:
+    networks:
+      default:
+        aliases: [minio]
     image: talvex/minio:2025-10-15
     build:
       context: .
@@ -24,8 +27,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
     ports:
-      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
-      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${MINIO_PORT:-19000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-19001}:9001"
     volumes:
       - minio:/data
     healthcheck:
@@ -37,7 +40,7 @@ services:
     profiles: ["init"]
     image: talvex/minio:2025-10-15
     depends_on:
-      minio:
+      minio-local:
         condition: service_healthy
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
@@ -55,10 +58,39 @@ services:
       dockerfile: infrastructure/docker/Engine.Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_BROWSER_BASE_URL: ${CLOUDFLARE_BROWSER_BASE_URL:-https://api.cloudflare.com/client/v4}
+      CLOUDFLARE_BROWSER_MAX_CONCURRENCY: ${CLOUDFLARE_BROWSER_MAX_CONCURRENCY:-2}
+      CLOUDFLARE_BROWSER_TIMEOUT: ${CLOUDFLARE_BROWSER_TIMEOUT:-20s}
+      CLOUDFLARE_BROWSER_RETRIES: ${CLOUDFLARE_BROWSER_RETRIES:-2}
+      CLOUDFLARE_BROWSER_DAILY_BUDGET: ${CLOUDFLARE_BROWSER_DAILY_BUDGET:-100}
+      CLOUDFLARE_BROWSER_MS_BUDGET: ${CLOUDFLARE_BROWSER_MS_BUDGET:-600000}
       S3_ENDPOINT: http://minio:9000
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+  market-worker:
+    profiles: ["engine"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Engine.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-local:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      TALVEX_MARKET_WORKER_INTERVAL: ${TALVEX_MARKET_WORKER_INTERVAL:-24h}
+      TALVEX_MARKET_WORKER_TIMEOUT: ${TALVEX_MARKET_WORKER_TIMEOUT:-2h}
+      TALVEX_COLLECTOR_BIN: /usr/local/bin/collector
+      TALVEX_PROCESSOR_BIN: /usr/local/bin/processor
+      S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+    command: ["/usr/local/bin/market-worker"]
 volumes:
   postgres:
   minio:

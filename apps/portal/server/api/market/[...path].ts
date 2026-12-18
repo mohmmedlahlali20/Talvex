@@ -1,4 +1,4 @@
-const allowed = new Set(['overview', 'regions', 'sectors', 'skills', 'occupations'])
+const allowed = new Set(['overview', 'regions', 'sectors', 'skills', 'occupations', 'weekly-comparison'])
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') || ''
   const operation = path.startsWith('market/') ? path.slice(7) : path

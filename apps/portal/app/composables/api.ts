@@ -38,7 +38,7 @@ export function useSandboxApi(options: { proxy?: boolean } = {}) {
   return {
     apiOrigin, endpoints, endpointUrl,
     read: (key: Endpoint, token: string, page?: number, perPage?: number) => request(endpointUrl(key, page, perPage), 'GET', token),
-    liveRead: (key: Endpoint, page?: number, perPage?: number) => {
+    liveRead: (key: Endpoint | 'weekly-comparison', page?: number, perPage?: number) => {
       const operation = key === 'data-quality' || key === 'sources' ? key : `market/${key}`
       const url = new URL(`/api/market/${operation}`, 'http://nuxt.local')
       if (page) url.searchParams.set('page', String(page)); if (perPage) url.searchParams.set('per_page', String(perPage))

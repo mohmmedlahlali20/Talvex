@@ -18,6 +18,7 @@ Route::prefix('v1')->group(function (): void {
         }
     });
     Route::prefix('market')->name('market.')->group(function (): void {
+        Route::get('/weekly-comparison', [MarketController::class, 'weeklyComparison'])->name('weekly-comparison');
         foreach (LiveMarket::OPERATIONS as $operation) {
             Route::get($operation, [MarketController::class, 'show'])->defaults('operation', $operation)->name($operation);
         }
